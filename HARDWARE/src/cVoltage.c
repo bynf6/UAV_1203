@@ -3,7 +3,7 @@
 	@version V1.0
 	@date    2023.03.22
 **************************************************************************/
-#include "cPowerADC.h"
+#include "cVoltage.h"
 
 static u16 suVoltage_Origin;
 

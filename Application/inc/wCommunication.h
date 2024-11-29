@@ -12,7 +12,7 @@ typedef struct
     float fB_PidS;  // BtoFpid变换因子0.001
     float fB_EuS;   // BtoF欧拉角变换因子60
     float fB_PwS;   // BtoF动力变换因子900
-    u8 uLim;        // 整数型输入门限20
+    u8 uLim;        // 整数型输入门限60
     u16 uBias;      // 整数型输入偏置2048
     u16 uRange;     // 整数型输入范围4096
     float fB_QuatS; // 四元数PID变换因子100

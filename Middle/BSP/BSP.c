@@ -25,7 +25,7 @@ void vBPS_Init(void)
         Q_Alt.sensor.QMC5883L = uQMC5883L_Init(false); // 磁力计初始化
     Q_Alt.sensor.SPL06 = uSPL06_Init();                // SPL06初始化,用于读取温度和高度
 
-    vTsM_PWM_Init();        // 电机PWM配置
+    vMotor_Init();          // 电机PWM配置
     vLED_Init();            // LED初始化
     vVoltage_Driver_Init(); // 电量检测ADC初始化
 
@@ -42,11 +42,6 @@ void vBPS_Init(void)
     else
         PRINT_INFO("IMU Init SUCCEED\n");
 
-#ifdef UWB_FLAG
-    Q_Alt.sensor.UWB = true;
-    vUWB_Init();                  // UWB串口初始化
-    vEKF_Init(4, 3, 1.0f / 10.f); // EKF滤波矩阵初始化
-#endif
 }
 
 /**
@@ -59,4 +54,40 @@ float xGet_Voltage(void)
     float fVoltage;
     vVoltage_Read(&fVoltage);
     return fVoltage;
+}
+
+/************************************************************************************
+ * vM_test
+ * 测试电机是否正常，指示灯和电机顺次点亮和旋转
+ ************************************************************************************/
+void vM_test(void)
+{
+#define Settime 100
+    s16 uPWM1[4] = {MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    s16 uPWM2[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    s16 uPWM3[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN};
+    s16 uPWM4[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime};
+    s16 uPWM5[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    vPWM_Set(uPWM5);
+    vDelay_ms(1500);
+    LED1_ON();
+    vPWM_Set(uPWM1);
+    vDelay_ms(Settime);
+
+    LED2_ON();
+    vPWM_Set(uPWM2);
+    vDelay_ms(Settime);
+
+    LED3_ON();
+    vPWM_Set(uPWM3);
+    vDelay_ms(Settime);
+
+    LED4_ON();
+    vPWM_Set(uPWM4);
+    vDelay_ms(Settime);
+    LED1_OFF();
+    LED2_OFF();
+    LED3_OFF();
+    LED4_OFF();
+    vPWM_Set(uPWM5);
 }

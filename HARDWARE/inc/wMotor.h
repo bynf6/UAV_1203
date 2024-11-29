@@ -2,7 +2,7 @@
 #define __WMOTOR_H__
 
 #include "stm32f10x.h"
-#include "wsystem.h"
+#include "stm32f10x_conf.h"
 /*
 ***********************************************************************************
 		定时器TIM3产生4路PWM
@@ -17,6 +17,7 @@
 */
 #define MOTOR_PWM_MIN 0 // 0%油门=1ms高电平
 #define MOTOR_PWM_MAX 1000 // 100%油门=2ms高电平
+#define Motor_PWM_Range (MOTOR_PWM_MAX - MOTOR_PWM_MIN) // 100%油门=2ms高电平
 
 #define MOTOR_PWM_LIM G_TIM_Period // 和G_TIM_Period保持一致,由ARR决定
 
@@ -48,25 +49,16 @@
 #define G_TIM_CH4_PIN GPIO_Pin_5
 // 通道 1 M1
 
-#define MOROTR1_Set(uPwm) TIM_SetCompare1(G_TIMx, uPwm)
-#define MOROTR2_Set(uPwm) TIM_SetCompare2(G_TIMx, uPwm)
-#define MOROTR3_Set(uPwm) TIM_SetCompare1(G_TIMy, uPwm)
-#define MOROTR4_Set(uPwm) TIM_SetCompare2(G_TIMy, uPwm)
+#define Set_Motor1_PWM(uPwm) TIM_SetCompare1(G_TIMx, uPwm)
+#define Set_Motor2_PWM(uPwm) TIM_SetCompare2(G_TIMx, uPwm)
+#define Set_Motor3_PWM(uPwm) TIM_SetCompare1(G_TIMy, uPwm)
+#define Set_Motor4_PWM(uPwm) TIM_SetCompare2(G_TIMy, uPwm)
 
 /**************************函数声明********************************/
-void vTsM_PWM_Init(void);
-/**
- * @brief PWM信号配置输出,范围:0-1000
- *
- * @param uPwm 写入
- */
-void vPWM_Set(s16 uPwm[]);
+void vMotor_Init(void);
+void vSet_PWM(u16 uPwm[]);
 
-void vM_test(void);
-/**
- * @brief 校准电机，首先对电机上电，听到电机发出滴滴的响声后证明上电成功，电机进入待机状态，
- *        随后给主控板上电
- *
- */
-void vMotor_Calibration(void);
+static void TIM2_PWM_Config(void);
+static void TIM3_PWM_Config(void);
+
 #endif /* __MOTOR_H__ */

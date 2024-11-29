@@ -8,12 +8,11 @@ static u8 guFHead[2] = {0xAA, 0xAA}; // 帧头飞控->上位机
 static u8 guANO_Head_Len = 4;		 // 帧头2个加1个功能字加1位数据长度
 u8 FHead[2] = {0xAA, 0xAF};			 // 帧头上位机->飞控
 
-
 QUAV_BTOF_P Q_Btof = {
 	.fB_PidS = 0.001, // pid变换因子
 	.fB_EuS = 30,	  // 欧拉角变换因子
 	.fB_PwS = 1000,	  // 动力变换因子
-	.uLim = 60,		  // 整数型输入门限
+	.uLim = 100,	  // 整数型输入门限
 	.uBias = 2048,	  // 整数型输入偏置
 	.uRange = 4096,	  // 整数型输入范围
 	.fB_QuatS = 1,	  // Quat变换因子
@@ -49,7 +48,6 @@ void vANO_Communication(void)
 	// svANO_TX_Frame_Encode();
 	svANO_TX_Frame_Encode_DMA();
 }
-
 
 /*************************************************************
  *vANO串口通信解码，默认接收到的有效数据为18字节
@@ -285,13 +283,13 @@ static void svANO_TX_Frame_Encode_DMA(void)
 	Cnt_num += uCnt;
 
 	// 发送遥控器的控制数据
-	float fRC_control[] = {Remote.yaw, Remote.thr, Remote.roll, Remote.pitch, Remote.AUX1, Remote.AUX2, Ctrl_Alt.Fly_State, Q_Alt.Mode};
+	float fRC_control[] = {NRF_Rx_Buf.yaw, NRF_Rx_Buf.thr, NRF_Rx_Buf.roll, NRF_Rx_Buf.pitch, NRF_Rx_Buf.AUX1, NRF_Rx_Buf.AUX2, Ctrl_Alt.Fly_State, Q_Alt.Mode};
 	uLen = sizeof(fRC_control) / sizeof(fRC_control[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_RCDATA, FCHECK_SUM, &DMA_Buf[Cnt_num], fRC_control, uLen, Q_Ftob.fF_HeS);
 	Cnt_num += uCnt;
 
 	// 发送电机PWM值
-	float fPWM[] = {Q_PW.sM_PWM[0], Q_PW.sM_PWM[1], Q_PW.sM_PWM[2], Q_PW.sM_PWM[3], 0, 0, 0, 0};
+	float fPWM[] = {UAV_Power.uPWM[0], UAV_Power.uPWM[1], UAV_Power.uPWM[2], UAV_Power.uPWM[3], 0, 0, 0, 0};
 	uLen = sizeof(fPWM) / sizeof(fPWM[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_MOTO, FCHECK_SUM, &DMA_Buf[Cnt_num], fPWM, uLen, 1);
 	Cnt_num += uCnt;
@@ -362,8 +360,8 @@ static void svANO_TX_Frame_Encode_DMA(void)
 	float fSelf_define[] = {
 
 		Q_Alt.Mode,
-		Q_PW.AUX1,
-		Q_PW.AUX2,
+		Remote.AUX1,
+		Remote.AUX2,
 		// Pixel_OF.uQuality,
 
 		// Pixel_OF.fOF_PosZ,
@@ -438,13 +436,13 @@ static void svANO_TX_Frame_Encode(void)
 	vUSART_Send(suTxBuf, uCnt);
 
 	// 发送遥控器的控制数据
-	float fRC_control[] = {Remote.yaw, Remote.thr, Remote.roll, Remote.pitch, Remote.AUX1, Remote.AUX2,  Ctrl_Alt.Fly_State, Q_Alt.Mode};
+	float fRC_control[] = {NRF_Rx_Buf.yaw, NRF_Rx_Buf.thr, NRF_Rx_Buf.roll, NRF_Rx_Buf.pitch, NRF_Rx_Buf.AUX1, NRF_Rx_Buf.AUX2, Ctrl_Alt.Fly_State, Q_Alt.Mode};
 	uLen = sizeof(fRC_control) / sizeof(fRC_control[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_RCDATA, FCHECK_SUM, suTxBuf, fRC_control, uLen, Q_Ftob.fF_HeS);
 	vUSART_Send(suTxBuf, uCnt);
 
 	// 发送电机PWM值
-	float fPWM[] = {Q_PW.sM_PWM[0], Q_PW.sM_PWM[1], Q_PW.sM_PWM[2], Q_PW.sM_PWM[3], 0, 0, 0, 0};
+	float fPWM[] = {UAV_Power.uPWM[0], UAV_Power.uPWM[1], UAV_Power.uPWM[2], UAV_Power.uPWM[3], 0, 0, 0, 0};
 	uLen = sizeof(fPWM) / sizeof(fPWM[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_MOTO, FCHECK_SUM, suTxBuf, fPWM, uLen, 1);
 	vUSART_Send(suTxBuf, uCnt);
@@ -523,8 +521,8 @@ static void svANO_TX_Frame_Encode(void)
 	// extern u32 OF_Time, OF_Cnt;
 	float fSelf_define[] = {
 		Q_Alt.Mode,
-		Q_PW.AUX1,
-		Q_PW.AUX2,
+		Remote.AUX1,
+		Remote.AUX2,
 
 	};
 

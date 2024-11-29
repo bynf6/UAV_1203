@@ -227,7 +227,7 @@ void vALT_Init(void)
     // 起飞标志
     Q_Alt.uFly_F = 0;
     Q_Alt.Mode = LOCK;
-    vReset_State();
+    vRemote_Lock();
     // 得到二阶滤波器的参数
     vBut_LPF_Par_Set(MPU6050_SMP_RATE, BLPF_CUT_F, sfBF_P);
 }

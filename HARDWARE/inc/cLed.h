@@ -4,12 +4,9 @@
 #include "stm32f10x.h" 
 #include "stm32f10x_conf.h"
 // FreeRTOS相关头文件
-#include "FreeRTOSConfig.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "queue.h"
-#include "timers.h"
-#include "semphr.h"
+
 // M2指示灯
 #define G_TIM_CH2_LED_GPIO_CLK RCC_APB2Periph_GPIOB
 #define G_TIM_CH2_LED_PORT GPIOB

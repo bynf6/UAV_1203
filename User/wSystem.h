@@ -32,7 +32,7 @@
 // 底层驱动驱动头文件
 #include "wComUART.h"
 #include "cLed.h"
-#include "cPowerADC.h"
+#include "cVoltage.h"
 #include "cNRF24l01.h"
 #include "cSPL06.h"
 #include "wMotor.h"

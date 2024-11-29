@@ -3,8 +3,7 @@
 #include "cSPI.h"
 #include "wCommunication.h"
 
-extern u8 FHead[2];    // 帧头上位机（遥控）->飞控
-extern _Remote Remote; // 遥控通道值
+NRF_Receive NRF_Rx_Buf;
 u8 guNRF_Head_Len = 4; // 帧头2个加1个功能字加1位数据长度
 
 u8 RxBuf[RX_PLOAD_WIDTH]; // 接收数据缓存
@@ -60,31 +59,33 @@ u8 nNRF_RX_Frame_Decode(_UAV_NRF *UAV, SPI_TypeDef *NRF_SPIx)
         case Send: // 获得遥控值RPY thr
         {
             vBuf_BtoI(sTem, uBuf, uBias, (uLen - uBias) / 2);
-            Remote.yaw = sTem[1];
-            Remote.thr = sTem[2];
-            Remote.roll = sTem[3];
-            Remote.pitch = sTem[4];
-            Remote.AUX1 = sTem[5];
-            Remote.AUX2 = sTem[6];
-
-            // printf("rpythr  = %d %d %d %d\r\n", Remote.yaw, Remote.thr, Remote.pitch, Remote.roll);
+            NRF_Rx_Buf.yaw = sTem[1];
+            NRF_Rx_Buf.thr = sTem[2];
+            NRF_Rx_Buf.roll = sTem[3];
+            NRF_Rx_Buf.pitch = sTem[4];
+            NRF_Rx_Buf.AUX1 = sTem[5];
+            NRF_Rx_Buf.AUX2 = sTem[6];
+            NRF_Rx_Buf.AUX3 = sTem[6];
+            NRF_Rx_Buf.AUX4 = sTem[7];
+            NRF_Rx_Buf.AUX5 = sTem[8];
+            NRF_Rx_Buf.AUX6 = sTem[9];
 
             break;
         }
         case FUC_RCDATA : // 获得遥控值RPY thr
         {
             vBuf_BtoI(sTem, uBuf, uBias, (uLen - uBias) / 2);
-            Remote.yaw = sTem[0];
-            Remote.thr = sTem[1];
-            Remote.roll = sTem[2];
-            Remote.pitch = sTem[3];
-            Remote.AUX1 = sTem[4];
-            Remote.AUX2 = sTem[5];
-            Remote.AUX3 = sTem[6];
-            Remote.AUX4 = sTem[7];
-            Remote.AUX5 = sTem[8];
-            Remote.AUX6 = sTem[9];
-            // printf("rpythr  = %d %d %d %d\r\n", Remote.yaw, Remote.thr, Remote.pitch, Remote.roll);
+            NRF_Rx_Buf.yaw = sTem[0];
+            NRF_Rx_Buf.thr = sTem[1];
+            NRF_Rx_Buf.roll = sTem[2];
+            NRF_Rx_Buf.pitch = sTem[3];
+            NRF_Rx_Buf.AUX1 = sTem[4];
+            NRF_Rx_Buf.AUX2 = sTem[5];
+            NRF_Rx_Buf.AUX3 = sTem[6];
+            NRF_Rx_Buf.AUX4 = sTem[7];
+            NRF_Rx_Buf.AUX5 = sTem[8];
+            NRF_Rx_Buf.AUX6 = sTem[9];
+            // printf("rpythr  = %d %d %d %d\r\n", NRF_Rx_Buf.yaw, NRF_Rx_Buf.thr, NRF_Rx_Buf.pitch, NRF_Rx_Buf.roll);
 
             break;
         }

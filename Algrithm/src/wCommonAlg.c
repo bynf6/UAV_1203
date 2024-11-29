@@ -277,17 +277,6 @@ float xByte_To_Float(u8 uData1, u8 uData2, u8 uLim, u16 uBias, u16 uRange, float
         return (iTem - uBias) / uRange * fScale;
 }
 
-/**************************************************************************
-    16int转成float型，输入为16位int,偏置量，限幅及变换尺度，返回为float型
-************************************************************************/
-float xInt_To_Float(s16 sData, u8 uLim, u16 uBias, u16 uRange, float fScale)
-{
-
-    if (abs(sData - uBias) < uLim)
-        return 0;
-    else
-        return (float)(sData - uBias) / uRange * fScale;
-}
 
 /************************************************************************************************
     Buf中无符号字节数组转成16Int型数组，输入为16位int型数组地址,字节数组地址，字节地址偏置及int数组长度

@@ -5,6 +5,21 @@
 #include "stm32f10x.h"
 #include "cNRF24l01.h"
 
+typedef struct // 接收遥控的控制数据，在0~4096间
+{
+    int16_t roll;
+    int16_t pitch;
+    int16_t thr;
+    int16_t yaw;
+    int16_t AUX1;
+    int16_t AUX2;
+    int16_t AUX3;
+    int16_t AUX4;
+    int16_t AUX5;
+    int16_t AUX6;
+    int16_t Mode;
+} NRF_Receive;
+
 // 工作模式的配置
 typedef enum
 {
@@ -52,6 +67,7 @@ typedef struct
     u32 uLastWakeTime;
 } _UAV_NRF;
 
+extern NRF_Receive NRF_Rx_Buf;
 extern _UAV_NRF Leader1, Leader2, Follower1, Follower2, Follower3, G1, G2;
 /*************************************************************
  * NRF通信解码,接收遥控器给的数据并解析

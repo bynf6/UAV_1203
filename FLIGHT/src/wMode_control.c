@@ -31,7 +31,7 @@ void vMode_Controller(void)
 
 	// 遥控器直接控制姿态角
 	case NORMAL:
-		vSet_Attitude(Q_PW.fRemote_Roll, Q_PW.fRemote_Pitch, Q_PW.fRemote_Yaw);
+		vSet_Attitude(Remote.fRoll, Remote.fPitch, Remote.fYaw);
 		break;
 		// 路径跟踪模式
 	case TRACKING:
@@ -53,8 +53,8 @@ void vMode_Controller(void)
 void vPos_Controller(void)
 {
 	// XY轴位置区间-120~120
-	Ctrl_Alt.fEx_Pos[X] = Q_PW.fRemote_Pitch * 8;
-	Ctrl_Alt.fEx_Pos[Y] = Q_PW.fRemote_Roll * 8;
+	Ctrl_Alt.fEx_Pos[X] = Remote.fPitch * 8;
+	Ctrl_Alt.fEx_Pos[Y] = Remote.fRoll * 8;
 	// 设置当前位置
 	vSet_PosXY(Ctrl_Alt.fGround_Pos[X] + Ctrl_Alt.fEx_Pos[X], Ctrl_Alt.fGround_Pos[Y] + Ctrl_Alt.fEx_Pos[Y]);
 }
@@ -72,12 +72,12 @@ void vFly_State_Mode(void)
 	case GROUND:
 		vSet_Height(0);
 		// 若左肩按下，一键起飞
-		if (Q_PW.AUX1)
+		if (Remote.AUX1)
 		{
 			// 设置一键起飞高度
-			Ctrl_Alt.fClick_High = Q_PW.fRemote_PosZ;
+			Ctrl_Alt.fClick_High = Remote.fPosZ;
 			Ctrl_Alt.Fly_State = TAKE_OFF;
-			Q_PW.AUX1 = 0;
+			Remote.AUX1 = 0;
 		}
 		break;
 
@@ -90,7 +90,7 @@ void vFly_State_Mode(void)
 		{
 			vSet_Height_Ctl(true);
 			Ctrl_Alt.Fly_State = FLYING;
-			vSet_Height(Q_PW.fRemote_PosZ);
+			vSet_Height(Remote.fPosZ);
 		}
 
 		break;
@@ -105,15 +105,15 @@ void vFly_State_Mode(void)
 		// 高度环控制100~150cm间
 		else
 		{
-			vSet_Height(Q_PW.fRemote_PosZ);
+			vSet_Height(Remote.fPosZ);
 		}
 
 		// 若再次按下左肩按键，进入降落模式
-		if (Q_PW.AUX1)
+		if (Remote.AUX1)
 		{
 			vSet_Height_Ctl(false);
 			Ctrl_Alt.Fly_State = LANDING;
-			Q_PW.AUX1 = 0;
+			Remote.AUX1 = 0;
 		}
 		break;
 
@@ -150,7 +150,7 @@ void vHeight_PID_Ctl(void)
 	vPID_Control(&xVelZ_Pid, LIMIT(xVelZ_Pid.fRef - xGet_Vel(Z), -Vel_Err_Limit, +Vel_Err_Limit));
 
 	/*---------------------------更新油门,基础油门 + PID值-------------------------------*/
-	vSet_Thr(LIMIT(xVelZ_Pid.fOut, -300, 300) + Q_PW.fBase_Thrust);
+	vSet_Thrust(LIMIT(xVelZ_Pid.fOut, -300, 300) + UAV_Power.uBase_Thrust);
 }
 
 /**************************************************************************
@@ -181,7 +181,7 @@ void vPosXY_PID_Ctl(void)
 	vPID_Control(&xVelY_Pid, LIMIT(xVelY_Pid.fRef - xGet_Vel(Y), -Vel_Err_Limit, Vel_Err_Limit));
 
 	// 配置三轴分量
-	vSet_Attitude(xVelY_Pid.fOut, xVelX_Pid.fOut, Q_PW.fRemote_Yaw);
+	vSet_Attitude(xVelY_Pid.fOut, xVelX_Pid.fOut, Remote.fYaw);
 }
 
 /**************************************************************************

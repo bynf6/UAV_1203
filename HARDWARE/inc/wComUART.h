@@ -1,6 +1,8 @@
 #ifndef __CUSART_H__
 #define __CUSART_H__
 
+#include "stm32f10x.h"
+#include "stm32f10x_conf.h"
 #include "cInterface.h"
 #include "cTransmission.h"
 

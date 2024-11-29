@@ -1,24 +1,36 @@
-#ifndef __CREMOTE_H__
-#define __CREMOTE_H__
+#ifndef __CREMOTEH__
+#define __CREMOTEH__
 
-#include "stm32f10x.h"
+#include "cNrf_mode.h"
 #include "wCommunication.h"
-#include "wsystem.h"
+#include "wMotor.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+// 遥控Z轴最大/小高度
+#define Remote_Max_Height 150
+#define Remote_Min_Height 100
+#define Remote_Limit_Height 170
 
 typedef struct // 接收遥控的控制数据，在0~4096间
 {
-    int16_t roll;
-    int16_t pitch;
-    int16_t thr;
-    int16_t yaw;
-    int16_t AUX1;
-    int16_t AUX2;
-    int16_t AUX3;
-    int16_t AUX4;
-    int16_t AUX5;
-    int16_t AUX6;
-    int16_t Mode;
-} _Remote;
+    float fRoll;  // 遥控横滚角值
+    float fPitch; // 遥控俯仰角值
+    float fYaw;   // 遥控偏航角值
+    float fThr;   // 遥控油门值
+
+    u16 AUX1;
+    u16 AUX2;
+    u16 AUX3;
+    u16 AUX4;
+    u16 AUX5;
+    u16 AUX6;
+
+    float fVelZ; // 遥控Z轴速度
+    float fPosZ; // 遥控Z轴位置
+
+} Remote_Struct;
 
 typedef enum // 遥控解锁状态机
 {
@@ -28,52 +40,15 @@ typedef enum // 遥控解锁状态机
     WAITING_4,
     EXIT = 0xf1,
     WORK = 255,
-} Remote_Machine;
+} Machine;
 
 // 遥控数据结构体
-extern _Remote Remote;
-#define Remote_Max_Height 150
-#define Remote_Min_Height 100
-#define Remote_Limit_Height 170
+extern Remote_Struct Remote;
 
-/**
- * @brief 遥控数据解析，控制无人机
- *
- * @param uHz
- * @return int
- */
 int xRC_Data_Anl(u16 uHz);
-
-/**
- * @brief 遥控解锁无人机
- *
- * @param Status
- */
-void vRemote_Unlock(Remote_Machine *Status);
-
-/**
- * @brief 解析遥控器数据，转化为控制值
- *
- */
-static void svRemote_Data(void);
-/**
- * @brief 锁定无人机
- *
- */
 void vRemote_Lock(void);
-
-/**
- * @brief 初始化控制数据
- *
- */
-void vReset_State(void);
-
-/**
- * @brief 油门值转速度
- *
- * @param fThr
- * @return float
- */
-static float sxThr_to_Vel(float fThr);
-
-#endif /*__CREMOTE_H__*/
+static void svReset_State(void);
+static void svRemote_Unlock(Machine *Status);
+static void svRemote_Data(void);
+static float sxUint_To_Float(u16 uData, u8 uLim, u16 uBias, u16 uRange, float fScale);
+#endif /*__CH__*/

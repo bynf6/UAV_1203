@@ -55,7 +55,7 @@ int xSystem_Init(void)
 		Q_Alt.sensor.QMC5883L = uQMC5883L_Init(false); // 磁力计初始化
 	Q_Alt.sensor.SPL06 = uSPL06_Init();				   // SPL06初始化,用于读取温度和高度
 
-	vTsM_PWM_Init(); // 电机PWM配置
+	vMotor_Init();	 // 电机PWM配置
 	vLED_Init();	 // LED初始化
 	vVoltage_Driver_Init();	 // 电量检测ADC初始化
 
@@ -84,7 +84,7 @@ int xSystem_Init(void)
 	svUAV_Param_Init(); // 结构体初始化
 
 	// 测试电机和LED灯，从电机1到电机4
-	vM_test();
+	//vM_test();
 	vIMU_Offset_Init(); // 初始化传感器求静态误差
 
 	return 1;

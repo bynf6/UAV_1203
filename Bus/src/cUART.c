@@ -4,20 +4,13 @@
 	@date    2023.03.22
 **************************************************************************/
 #include "cUART.h"
-#include <string.h>
-#include "wSystem.h"
-/* FreeRTOS头文件 */
-#include "FreeRTOS.h"
-#include "FreeRTOSconfig.h"
-#include "task.h"
-#include "queue.h"
-#include "semphr.h"
+#include "wComUART.h"
 
-#include "cInterface.h"
+#define UARTx DEBUG_USARTx
+
 // 重定向c库函数printf到串口，重定向后可使用printf函数
 int fputc(int ch, FILE *f)
 {
-
 	/* 发送一个字节数据到串口 */
 	USART_SendData(UARTx, (uint8_t)ch);
 	/* 等待发送完毕 */
@@ -37,4 +30,3 @@ int fgetc(FILE *f)
 	uData = (int)USART_ReceiveData(UARTx);
 	return uData;
 }
-

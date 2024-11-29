@@ -4,41 +4,30 @@
 	@date    2022.01.22
 **************************************************************************/
 #include "wI2C.h"
-#include "wSystem.h"
 
-static void vI2C_Start(void);
-static void vI2C_Stop(void);
-static void vI2C_SendByte(uint8_t uBuf);
-static uint8_t uI2C_uReadByte(u8 uAck);
-static uint8_t uI2C_WaitAck(void);
-static void vI2C_Ack(void);
-static void vI2C_NoAck(void);
-static void svI2C_Delay(void);
-
-/**************************************************************************
-  软件I2C引脚初始化，使用I2C1口，对应PB6与PB7
-**************************************************************************/
+/**
+ * @brief 软件I2C引脚初始化
+ *
+ */
 void vSoftI2C_Bus_Init(void)
 {
-	GPIO_InitTypeDef GPIO_Init_S;
+	GPIO_InitTypeDef GPIO_Init_Struct;
 	// 使能端口时钟
 	RCC_APB2PeriphClockCmd(DEV_GPIO_CLK, ENABLE);
 	// GPIO端口配置
-	GPIO_Init_S.GPIO_Pin = DEV_I2C_SCL_GPIOPin | DEV_I2C_SDA_GPIOPin;
-	GPIO_Init_S.GPIO_Mode = DEV_GPIO_Mode;	 // 复用推挽输出
-	GPIO_Init_S.GPIO_Speed = DEV_GPIO_Speed; // 50M
+	GPIO_Init_Struct.GPIO_Pin = DEV_I2C_SCL_GPIOPin | DEV_I2C_SDA_GPIOPin;
+	GPIO_Init_Struct.GPIO_Mode = DEV_GPIO_Mode;	  // 复用推挽输出
+	GPIO_Init_Struct.GPIO_Speed = DEV_GPIO_Speed; // 50M
 	// 初始化GPIO
-	GPIO_Init(DEV_I2C_SCL_GPIOx, &GPIO_Init_S);
+	GPIO_Init(DEV_I2C_SCL_GPIOx, &GPIO_Init_Struct);
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: uI2C_CheckDevice
-*	功能说明: 检测I2C总线设备，CPU向发送设备地址，然后读取设备应答来判断该设备是否存在
-*	形    参：uAddress：设备的I2C总线地址
-*	返 回 值: 返回值 0 表示正确， 返回1表示未探测到
-*********************************************************************************************************
-*/
+/**
+ * @brief 检测I2C总线设备，CPU向发送设备地址，然后读取设备应答来判断该设备是否存在
+ *
+ * @param uAddress 设备的I2C总线地址
+ * @return uint8_t
+ */
 uint8_t uI2C_CheckDevice(uint8_t uAddress)
 {
 	uint8_t ucAck;
@@ -54,14 +43,14 @@ uint8_t uI2C_CheckDevice(uint8_t uAddress)
 	return ucAck;
 }
 
-/**************************************************************************
-	@brief  I2C写数据，写一个字节到I2C设备写的过程参考stm32参考手册主发送器时序图245
-	@param
-	@arg  uBuf:向从设备寄存器写入的数据
-	@arg uS_Addr:从设备地址
-	@arg uI_Addr：从设备内部寄存器地址,不能为0xff
-	@return  1
-**************************************************************************/
+/**
+ * @brief I2C写数据，写一个字节到I2C设备写的过程参考stm32参考手册主发送器时序图245
+ *
+ * @param uBuf 写入的数据
+ * @param uS_Addr 从设备地址
+ * @param uI_Addr 从设备内部寄存器地址,不能为0xff
+ * @return uint8_t
+ */
 uint8_t uI2C_ByteWrite(uint8_t uBuf, uint8_t uS_Addr, uint8_t uI_Addr)
 {
 	vI2C_Start();
@@ -85,10 +74,7 @@ uint8_t uI2C_ByteWrite(uint8_t uBuf, uint8_t uS_Addr, uint8_t uI_Addr)
 	@arg uNum:要读取的字节数
 	@return  正常返回1，异常返回0
 *************************************************************************/
-uint8_t uI2C_BufferRead(uint8_t *uBuf,
-						uint8_t uS_Addr,
-						uint8_t uI_Addr,
-						uint16_t uNum)
+uint8_t uI2C_BufferRead(uint8_t *uBuf, uint8_t uS_Addr, uint8_t uI_Addr, uint16_t uNum)
 {
 	unsigned char i;
 	/* 起始信号	*/
@@ -122,14 +108,10 @@ uint8_t uI2C_BufferRead(uint8_t *uBuf,
 	return 1;
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: svI2C_Delay
-*	功能说明: I2C总线位延迟，最快400KHz
-*	形    参：无
-*	返 回 值: 无
-*********************************************************************************************************
-*/
+/**
+ * @brief I2C总线位延迟，最快400KHz
+ *
+ */
 static void svI2C_Delay(void)
 {
 	uint8_t i;
@@ -146,12 +128,11 @@ static void svI2C_Delay(void)
 	for (i = 0; i < 10; i++)
 		;
 }
-/**********************************************************************************************************
- *	函 数 名: vI2C_Start
- *	功能说明: CPU发起I2C总线启动信号
- *	形    参：无
- *	返 回 值: 无
- **********************************************************************************************************/
+
+/**
+ * @brief CPU发起I2C总线启动信号
+ *
+ */
 static void vI2C_Start(void)
 {
 	/* 当SCL高电平时，SDA出现一个下跳沿表示I2C总线启动信号 */
@@ -164,14 +145,10 @@ static void vI2C_Start(void)
 	svI2C_Delay();
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: vI2C_Stop
-*	功能说明: CPU发起I2C总线停止信号
-*	形    参：无
-*	返 回 值: 无
-*********************************************************************************************************
-*/
+/**
+ * @brief CPU发起I2C总线停止信号
+ *
+ */
 static void vI2C_Stop(void)
 {
 	/* 当SCL高电平时，SDA出现一个上跳沿表示I2C总线停止信号 */
@@ -181,14 +158,11 @@ static void vI2C_Stop(void)
 	I2C_SDA_1();
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: vI2C_SendByte
-*	功能说明: CPU向I2C总线设备发送8bit数据
-*	形    参：uBuf:等待发送的字节
-*	返 回 值: 无
-*********************************************************************************************************
-*/
+/**
+ * @brief CPU向I2C总线设备发送8bit数据
+ *
+ * @param uBuf 等待发送的字节
+ */
 static void vI2C_SendByte(uint8_t uBuf)
 {
 	uint8_t uCnt;
@@ -220,14 +194,12 @@ static void vI2C_SendByte(uint8_t uBuf)
 	}
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: uI2C_uReadByte
-*	功能说明: CPU从I2C总线设备读取8bit数据
-*	形    参：uAck:是否发送应答信号,0不发送,1发送应答信号
-*	返 回 值: 读到的数据
-*********************************************************************************************************
-*/
+/**
+ * @brief CPU从I2C总线设备读取8bit数据
+ *
+ * @param uAck 是否发送应答信号,0不发送,1发送应答信号
+ * @return uint8_t 读到的数据
+ */
 static uint8_t uI2C_uReadByte(u8 uAck)
 {
 	uint8_t uCnt;
@@ -259,14 +231,11 @@ static uint8_t uI2C_uReadByte(u8 uAck)
 	return uData;
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: uI2C_WaitAck
-*	功能说明: CPU产生一个时钟,并读取器件的ACK应答信号
-*	形    参：无
-*	返 回 值: 返回0表示正确应答,1表示无器件响应
-*********************************************************************************************************
-*/
+/**
+ * @brief CPU产生一个时钟,并读取器件的ACK应答信号
+ *
+ * @return uint8_t 返回0表示正确应答,1表示无器件响应
+ */
 static uint8_t uI2C_WaitAck(void)
 {
 	uint8_t uRespond;
@@ -289,14 +258,11 @@ static uint8_t uI2C_WaitAck(void)
 	svI2C_Delay();
 	return uRespond;
 }
-/*
-*********************************************************************************************************
-*	函 数 名: vI2C_Ack
-*	功能说明: CPU产生一个ACK信号
-*	形    参：无
-*	返 回 值: 无
-*********************************************************************************************************
-*/
+
+/**
+ * @brief CPU产生一个ACK信号
+ *
+ */
 static void vI2C_Ack(void)
 {
 	I2C_SDA_0(); /* CPU驱动SDA = 0 */
@@ -308,14 +274,10 @@ static void vI2C_Ack(void)
 	I2C_SDA_1(); /* CPU释放SDA总线 */
 }
 
-/*
-*********************************************************************************************************
-*	函 数 名: vI2C_NoAck
-*	功能说明: CPU产生1个NACK信号
-*	形    参：无
-*	返 回 值: 无
-*********************************************************************************************************
-*/
+/**
+ * @brief CPU产生1个NACK信号
+ *
+ */
 static void vI2C_NoAck(void)
 {
 	I2C_SDA_1(); /* CPU驱动SDA = 1 */
