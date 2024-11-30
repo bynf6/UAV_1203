@@ -165,6 +165,5 @@ void vGet_Gy_Acc(short *sA, short *sG, float *fA, float *fG)
 	{
 		fA[i] = (float)((float)sA[i] * 2.0f / 32768.0f) * CONSTANT_G; // 单位 m/s²
 		fG[i] = (float)((float)sG[i] * 2000.0f / 32768.0f);			  // 单位 度
-
 	}
 }

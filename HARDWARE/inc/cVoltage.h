@@ -26,8 +26,11 @@
 
 #define ADC_RANGE 12 // ADC采样精度
 
-
 void vVoltage_Driver_Init(void);
 void vVoltage_Read(float *fV);
+
+static void svADCx_GPIO_Config(void);
+static void svADCx_Mode_Config(void);
+static void svADC_NVIC_Config(void);
 
 #endif /* __CPOWERADC_H__ */

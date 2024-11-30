@@ -12,19 +12,19 @@
 
 /**************************GPIO口配置********************************/
 
-#define DEV_I2C_SCL_GPIOx GPIOB			// GPIO口
-#define DEV_I2C_SCL_GPIOPin GPIO_Pin_6	// SCL引脚
-#define DEV_I2C_SDA_GPIOx GPIOB			// GPIO口
-#define DEV_I2C_SDA_GPIOPin GPIO_Pin_7	// SDA引脚
-#define DEV_GPIO_Mode GPIO_Mode_Out_OD	// GPIO口复用模式开漏
+#define DEV_I2C_SCL_GPIOx GPIOB         // GPIO口
+#define DEV_I2C_SCL_GPIOPin GPIO_Pin_6  // SCL引脚
+#define DEV_I2C_SDA_GPIOx GPIOB         // GPIO口
+#define DEV_I2C_SDA_GPIOPin GPIO_Pin_7  // SDA引脚
+#define DEV_GPIO_Mode GPIO_Mode_Out_OD  // GPIO口复用模式开漏
 #define DEV_GPIO_Speed GPIO_Speed_50MHz // GPIO时钟频率
 
 /**************************I2C配置********************************/
 #define DEV_I2C_OwnAddress1 0xf0 // I2C_Init中地址
-#define DEV_I2Cx I2C1			 // I2C_Init中I2Cx选择
+#define DEV_I2Cx I2C1            // I2C_Init中I2Cx选择
 
 /* 定义读写SCL和SDA的宏，已增加代码的可移植性和可阅读性 */
-#if 0																	   /* 条件编译： 1 选择GPIO的库函数实现IO读写 */
+#if 0                                                                      /* 条件编译： 1 选择GPIO的库函数实现IO读写 */
 #define I2C_SCL_1() GPIO_SetBits(DEV_I2C_SCL_GPIOx, DEV_I2C_SCL_GPIOPin)   /* SCL = 1 */
 #define I2C_SCL_0() GPIO_ResetBits(DEV_I2C_SCL_GPIOx, DEV_I2C_SCL_GPIOPin) /* SCL = 0 */
 

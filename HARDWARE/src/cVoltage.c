@@ -5,7 +5,7 @@
 **************************************************************************/
 #include "cVoltage.h"
 
-static u16 suVoltage_Origin;
+static u16 suVoltage_Origin; // 原始ADC数据
 
 /**
  * @brief 配置ADC GPIO引脚
@@ -99,12 +99,15 @@ void vVoltage_Driver_Init(void)
 	svADC_NVIC_Config();
 }
 
-/************************************************************************
- * ADC_IRQHandler函数
- * @brief  读取ADC值
- * @param  无
- * @retval 无
- ***********************************************************************/
+/**
+ * @brief 读取电压值
+ *
+ * @param fV 返回电压值
+ */
+void vVoltage_Read(float *fV)
+{
+	*fV = (float)suVoltage_Origin / (1 << ADC_RANGE) * 3.3 * 2;
+}
 
 /**
  * @brief ADC中断,将读取的ADC值转化为真实值
@@ -118,16 +121,6 @@ void ADC_IRQHandler(void)
 		suVoltage_Origin = ADC_GetConversionValue(ADCx);
 	}
 	ADC_ClearITPendingBit(ADCx, ADC_IT_EOC);
-}
-
-/**
- * @brief 读取电压值
- *
- * @param fV 返回电压值
- */
-void vVoltage_Read(float *fV)
-{
-	*fV = (float)suVoltage_Origin / (1 << ADC_RANGE) * 3.3 * 2;
 }
 
 /*********************************************END OF FILE**********************/

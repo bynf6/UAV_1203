@@ -18,8 +18,8 @@ void vStart_Task(void *pvParameters); // 任务函数
 int main(void)
 {
 	// 硬件初始化
-	while (!xSystem_Init())
-		;
+	xSystem_Init();
+		
 
 	xTaskCreate((TaskFunction_t)vStart_Task,		 // 任务函数
 				(const char *)"vStart_Task",		 // 任务名称

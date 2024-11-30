@@ -59,7 +59,7 @@ uint8_t uSPL06_Init(void)
 	u8 uData;
 	if (uI2C_CheckDevice(SPL06_I2C_ADDR))
 	{
-		printf("SPL06 Lost\r\n");
+		PRINT_INFO("SPL06 Lost\r\n");
 		return 0;
 	}
 	// 复位
@@ -83,10 +83,10 @@ uint8_t uSPL06_Init(void)
 
 		kp = scaleFactor[(SPL06_Pre_MODE & 0x0f)];
 		kt = scaleFactor[(SPL06_Temp_MODE & 0x0f)];
-		printf("SPL06 Init SUCCEED\r\n");
+		PRINT_INFO("SPL06 Init SUCCEED\r\n");
 		return 1;
 	}
-	printf("SPL06 Init Failed\r\n");
+	PRINT_INFO("SPL06 Init Failed\r\n");
 	return 0;
 }
 

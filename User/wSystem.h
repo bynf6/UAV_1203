@@ -15,29 +15,14 @@
 #include "stm32f10x.h"
 #include "stm32f10x_conf.h"
 
-// C库函数的相关头文件
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
-#include "stdarg.h"
-#include "stdbool.h"
-
 // 系统时钟头文件
 #include "wSysTick_Delay.h"
 #include "cTimer.h"
 
 // 底层驱动驱动头文件
-#include "wComUART.h"
-#include "cLed.h"
-#include "cVoltage.h"
-#include "cNRF24l01.h"
-#include "cSPL06.h"
-#include "wMotor.h"
-#include "wMPU6050.h"
-#include "wQmc5883l.h"
+#include "BSP.h"
+#include "cInterface.h"
+#include "cTransmission.h"
 
 // 算法头文件
 #include "wCommonAlg.h"

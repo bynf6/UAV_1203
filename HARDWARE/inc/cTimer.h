@@ -15,7 +15,6 @@
 #define COUNTER_TIM_Hz 1e5
 
 /**********************************************************/
-
 extern volatile uint32_t time;
 
 static void svCOUNTER_TIM_NVIC_Config(void);

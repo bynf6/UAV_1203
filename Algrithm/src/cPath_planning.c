@@ -213,8 +213,8 @@ void vLoad_Path(void)
     Track_path.Point_num = 4;
     for (int i = 0; i < Track_path.Point_num; i++)
     {
-        (i < 2) ? (Track_path.fPath[i].x = Ctrl_Alt.fGround_Pos[X] + Pos_dis) : (Track_path.fPath[i].x = 0);
-        (0 < i < 3) ? (Track_path.fPath[i].y = Ctrl_Alt.fGround_Pos[Y] + Pos_dis) : (Track_path.fPath[i].y = 0);
+        (i < 2) ? (Track_path.fPath[i].x = Ctrl_Alt.fStay_Pos[X] + Pos_dis) : (Track_path.fPath[i].x = 0);
+        (0 < i < 3) ? (Track_path.fPath[i].y = Ctrl_Alt.fStay_Pos[Y] + Pos_dis) : (Track_path.fPath[i].y = 0);
     }
 }
 
@@ -240,7 +240,7 @@ void vPath_Loop(void)
         if (xTimeOut(Track_path.Time, Timeout))
         {
             // 原地起飞
-            vSet_PosXY(Ctrl_Alt.fGround_Pos[X], Ctrl_Alt.fGround_Pos[Y]);
+            vSet_PosXY(Ctrl_Alt.fStay_Pos[X], Ctrl_Alt.fStay_Pos[Y]);
             Ctrl_Alt.Fly_State = TAKE_OFF;
             Track_path.Cnt++, Track_path.Time = uGetSysTickCnt();
         }

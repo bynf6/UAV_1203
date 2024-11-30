@@ -74,7 +74,7 @@ void vGetSensorData(void)
     if (Q_Alt.sensor.QMC5883L)
     {
         // 通过IIC读取三轴磁力计数据
-        vQMC5883L_Get_Mag(ssMag);
+        uxQMC5883L_Get_Mag(ssMag);
         vGet_Mag(ssMag, sfMag);
         vBut_LPF_O(sfMag, sfMag_D1, sfMag_D2, sfBF_P, 3, Q_Alt.fMa); // 磁力计滤波
     }
@@ -169,7 +169,7 @@ void vIMU_Offset_Init(void)
         uMPU6050_Get_Gyro(ssGy); // 通过IIC读取角速度信息
         if (Q_Alt.sensor.QMC5883L)
         {
-            vQMC5883L_Get_Mag(ssMag); // 通过IIC读取磁力计数据
+            uxQMC5883L_Get_Mag(ssMag); // 通过IIC读取磁力计数据
             vGet_Mag(ssMag, sfMag);
         }
 
@@ -226,8 +226,7 @@ void vALT_Init(void)
 {
     // 起飞标志
     Q_Alt.uFly_F = 0;
-    Q_Alt.Mode = LOCK;
-    vRemote_Lock();
+    vUAV_Lock();
     // 得到二阶滤波器的参数
     vBut_LPF_Par_Set(MPU6050_SMP_RATE, BLPF_CUT_F, sfBF_P);
 }

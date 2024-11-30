@@ -1,8 +1,6 @@
 #include "BSP.h"
 
-#include "cInterface.h"
-
-void vBPS_Init(void)
+bool xBPS_Init(void)
 {
     // 系统相关
     {
@@ -37,11 +35,11 @@ void vBPS_Init(void)
     {
         PRINT_INFO("IMU Init Failed\n");
         vDelay_ms(1000); // 延时
-        return 0;
+        return false;
     }
     else
         PRINT_INFO("IMU Init SUCCEED\n");
-
+    return true;
 }
 
 /**
@@ -63,31 +61,31 @@ float xGet_Voltage(void)
 void vM_test(void)
 {
 #define Settime 100
-    s16 uPWM1[4] = {MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
-    s16 uPWM2[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
-    s16 uPWM3[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN};
-    s16 uPWM4[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime};
-    s16 uPWM5[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
-    vPWM_Set(uPWM5);
+    u16 uPWM1[4] = {MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    u16 uPWM2[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    u16 uPWM3[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime, MOTOR_PWM_MIN};
+    u16 uPWM4[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN + Settime};
+    u16 uPWM5[4] = {MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN, MOTOR_PWM_MIN};
+    vSet_PWM(uPWM5);
     vDelay_ms(1500);
     LED1_ON();
-    vPWM_Set(uPWM1);
+    vSet_PWM(uPWM1);
     vDelay_ms(Settime);
 
     LED2_ON();
-    vPWM_Set(uPWM2);
+    vSet_PWM(uPWM2);
     vDelay_ms(Settime);
 
     LED3_ON();
-    vPWM_Set(uPWM3);
+    vSet_PWM(uPWM3);
     vDelay_ms(Settime);
 
     LED4_ON();
-    vPWM_Set(uPWM4);
+    vSet_PWM(uPWM4);
     vDelay_ms(Settime);
     LED1_OFF();
     LED2_OFF();
     LED3_OFF();
     LED4_OFF();
-    vPWM_Set(uPWM5);
+    vSet_PWM(uPWM5);
 }

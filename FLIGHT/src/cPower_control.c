@@ -3,15 +3,14 @@
 	@version V1.0
 	@date    2023.11.19
 *******************************************************************************/
-#include <math.h>
 #include "cPower_control.h"
 
 // 油门,电机PWM参数存储
-UAV_Power_Struct UAV_Power;
+Power_Ctl_Struct Power_Ctl;
 
 void vInit_Power_Param(void)
 {
-	UAV_Power.uBase_Thrust = MOTOR_PWM_MIN + 570;
+	Power_Ctl.uBase_Thrust = MOTOR_PWM_MIN + 570;
 }
 
 /**
@@ -22,14 +21,14 @@ void vMotor_Power(void)
 {
 	// 若在可飞行状态，控制电机输出
 	if (xReadyToFly() && xGet_FLYState() != GROUND)
-		svSet_Motor_PWM(UAV_Power.uThrust, Q_GRpid.fOut, Q_GPpid.fOut, Q_GYpid.fOut);
+		svSet_Motor_PWM(Power_Ctl.uThrust, Q_GRpid.fOut, Q_GPpid.fOut, Q_GYpid.fOut);
 	// 若自锁状态
 	else
 	{
 		vSet_Attitude(0, 0, 0);
 		vSet_Thrust(MOTOR_PWM_MIN);
 		svReset_Power(); // 重置电机值
-		vSet_PWM(&UAV_Power.uPWM[0]);
+		vSet_PWM(&Power_Ctl.uPWM[0]);
 	}
 }
 
@@ -49,12 +48,12 @@ static void svSet_Motor_PWM(float thrust, float fRoll, float fPitch, float fYaw)
 	fYaw = LIMIT(fYaw, -2 * RPY_LIMIT, 2 * RPY_LIMIT);
 
 	thrust = LIMIT(thrust, MOTOR_PWM_MIN, MOTOR_PWM_MAX - LIMIT(fabs(fRoll) + fabs(fPitch) + fabs(fYaw), 0, Motor_PWM_Range / 2.0f + MOTOR_PWM_MIN));
-	UAV_Power.uPWM[0] = LIMIT((int16_t)(thrust - fRoll + fPitch - fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
-	UAV_Power.uPWM[1] = LIMIT((int16_t)(thrust - fRoll - fPitch + fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
-	UAV_Power.uPWM[2] = LIMIT((int16_t)(thrust + fRoll - fPitch - fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
-	UAV_Power.uPWM[3] = LIMIT((int16_t)(thrust + fRoll + fPitch + fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
+	Power_Ctl.uPWM[0] = LIMIT((int16_t)(thrust - fRoll + fPitch - fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
+	Power_Ctl.uPWM[1] = LIMIT((int16_t)(thrust - fRoll - fPitch + fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
+	Power_Ctl.uPWM[2] = LIMIT((int16_t)(thrust + fRoll - fPitch - fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
+	Power_Ctl.uPWM[3] = LIMIT((int16_t)(thrust + fRoll + fPitch + fYaw), MOTOR_PWM_MIN, MOTOR_PWM_MAX);
 
-	vSet_PWM(&UAV_Power.uPWM[0]); // 将PWM数值分配到4个电机上
+	vSet_PWM(&Power_Ctl.uPWM[0]); // 将PWM数值分配到4个电机上
 }
 
 /**
@@ -63,12 +62,12 @@ static void svSet_Motor_PWM(float thrust, float fRoll, float fPitch, float fYaw)
  */
 static void svReset_Power(void)
 {
-	UAV_Power.uPWM[0] = MOTOR_PWM_MIN;
-	UAV_Power.uPWM[1] = MOTOR_PWM_MIN;
-	UAV_Power.uPWM[2] = MOTOR_PWM_MIN;
-	UAV_Power.uPWM[3] = MOTOR_PWM_MIN;
+	Power_Ctl.uPWM[0] = MOTOR_PWM_MIN;
+	Power_Ctl.uPWM[1] = MOTOR_PWM_MIN;
+	Power_Ctl.uPWM[2] = MOTOR_PWM_MIN;
+	Power_Ctl.uPWM[3] = MOTOR_PWM_MIN;
 
-	vSet_PWM(&UAV_Power.uPWM[0]);
+	vSet_PWM(&Power_Ctl.uPWM[0]);
 }
 
 /**
@@ -78,7 +77,7 @@ static void svReset_Power(void)
  */
 void vSet_Thrust(float fThrust)
 {
-	UAV_Power.uThrust = LIMIT(fThrust, MOTOR_PWM_MIN, 0.8 * Motor_PWM_Range + MOTOR_PWM_MIN);
+	Power_Ctl.uThrust = LIMIT(fThrust, MOTOR_PWM_MIN, 0.8 * Motor_PWM_Range + MOTOR_PWM_MIN);
 }
 
 /**
@@ -99,7 +98,7 @@ void vUpdate_BaseThrust(u16 uHz)
 			{
 				uCnt = 0;
 				// 更新基础油门，重置Z轴速度环输出
-				UAV_Power.uBase_Thrust = UAV_Power.uThrust;
+				Power_Ctl.uBase_Thrust = Power_Ctl.uThrust;
 				xPosZ_Pid.fE_Int = 0;
 				xVelZ_Pid.fE_Int = 0;
 			}

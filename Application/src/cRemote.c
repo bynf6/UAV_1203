@@ -46,7 +46,7 @@ int xRC_Data_Anl(u16 uHz)
 			if (uCnt == uHz * 10)
 			{
 				uCnt = 0;
-				vRemote_Lock();
+				vUAV_Lock();
 			}
 		}
 		else
@@ -54,7 +54,7 @@ int xRC_Data_Anl(u16 uHz)
 
 		// 双遥杆内八锁定飞机,自锁
 		if (NRF_Rx_Buf.thr < 1000 && NRF_Rx_Buf.yaw > 3000 && NRF_Rx_Buf.roll > 3000 && NRF_Rx_Buf.pitch < 1000)
-			vRemote_Lock();
+			vUAV_Lock();
 	}
 	return 1;
 }
@@ -123,28 +123,19 @@ static void svRemote_Unlock(Machine *Status)
 	}
 
 	default:
+		svReset_State();
 		break;
 	}
 }
 
-/**
- * @brief 锁定无人机
- *
- */
-void vRemote_Lock(void)
-{
-	Q_Alt.Mode = LOCK;
-	svReset_State();
-}
 
 /**
- * @brief 初始化控制数据
+ * @brief 初始化遥控数据
  *
  */
 static void svReset_State(void)
 {
 	Status = WAITING_1;
-	Ctrl_Alt.Fly_State = GROUND;
 	Remote.AUX1 = 0;
 }
 

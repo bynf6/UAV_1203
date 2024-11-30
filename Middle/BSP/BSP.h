@@ -5,6 +5,9 @@
 #include "stm32f10x.h"
 #include "stm32f10x_conf.h"
 
+#include "FreeRTOS.h"
+#include "task.h"
+
 // C库函数的相关头文件
 #include <stdarg.h>
 #include <stdio.h>
@@ -14,10 +17,6 @@
 #include <math.h>
 #include "stdarg.h"
 #include "stdbool.h"
-
-// 系统时钟头文件
-#include "wSysTick_Delay.h"
-#include "cTimer.h"
 
 // 底层驱动驱动头文件
 #include "wComUART.h"
@@ -34,16 +33,15 @@
 #include "cUART.h"
 #include "wI2C.h"
 
-// 模块头文件
-#include "cNrf_mode.h"
-#include "cUWBUsart.h"
+// // 模块头文件
+// #include "cNrf_mode.h"
+// #include "cUWBUsart.h"
 
 // #include "cHC-SR04.h"
 // #include "wOpticFlow.h"
 // #include "cOpitcFlow.h"
 
-#define UWB_FLAG
-
+bool xBPS_Init(void);
 void vM_test(void);
 
 #endif /* __CBSP_H__ */

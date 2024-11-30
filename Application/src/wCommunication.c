@@ -289,7 +289,7 @@ static void svANO_TX_Frame_Encode_DMA(void)
 	Cnt_num += uCnt;
 
 	// 发送电机PWM值
-	float fPWM[] = {UAV_Power.uPWM[0], UAV_Power.uPWM[1], UAV_Power.uPWM[2], UAV_Power.uPWM[3], 0, 0, 0, 0};
+	float fPWM[] = {Power_Ctl.uPWM[0], Power_Ctl.uPWM[1], Power_Ctl.uPWM[2], Power_Ctl.uPWM[3], 0, 0, 0, 0};
 	uLen = sizeof(fPWM) / sizeof(fPWM[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_MOTO, FCHECK_SUM, &DMA_Buf[Cnt_num], fPWM, uLen, 1);
 	Cnt_num += uCnt;
@@ -442,7 +442,7 @@ static void svANO_TX_Frame_Encode(void)
 	vUSART_Send(suTxBuf, uCnt);
 
 	// 发送电机PWM值
-	float fPWM[] = {UAV_Power.uPWM[0], UAV_Power.uPWM[1], UAV_Power.uPWM[2], UAV_Power.uPWM[3], 0, 0, 0, 0};
+	float fPWM[] = {Power_Ctl.uPWM[0], Power_Ctl.uPWM[1], Power_Ctl.uPWM[2], Power_Ctl.uPWM[3], 0, 0, 0, 0};
 	uLen = sizeof(fPWM) / sizeof(fPWM[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_MOTO, FCHECK_SUM, suTxBuf, fPWM, uLen, 1);
 	vUSART_Send(suTxBuf, uCnt);

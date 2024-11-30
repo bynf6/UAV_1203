@@ -6,16 +6,16 @@
 #include "cSPI.h"
 
 /**
- * @brief SPI¶Á/Ğ´Ò»×Ö½ÚÊı¾İ
+ * @brief SPIè¯»/å†™ä¸€å­—èŠ‚æ•°æ®
  *
- * @param SPIx SPI¿Ú
- * @param uData Ğ´ÈëÊı¾İ
- * @return u8 0Ê§°Ü£¬·µ»ØµÄ¶ÁÈ¡Êı¾İ
+ * @param SPIx SPIå£
+ * @param uData å†™å…¥æ•°æ®
+ * @return u8 0å¤±è´¥ï¼Œè¿”å›çš„è¯»å–æ•°æ®
  */
 u8 uSPI_RW(SPI_TypeDef *SPIx, u8 uData)
 {
 	u16 SPITimeout = SPIT_FLAG_TIMEOUT;
-	/* µ± SPI·¢ËÍ»º³åÆ÷·Ç¿ÕÊ±µÈ´ı */
+	/* å½“ SPIå‘é€ç¼“å†²å™¨éç©ºæ—¶ç­‰å¾… */
 	while (SPI_I2S_GetFlagStatus(SPIx, SPI_I2S_FLAG_TXE) == RESET)
 		;
 	{
@@ -25,11 +25,11 @@ u8 uSPI_RW(SPI_TypeDef *SPIx, u8 uData)
 			return 0;
 		}
 	}
-	/* Í¨¹ı SPI·¢ËÍÒ»×Ö½ÚÊı¾İ */
+	/* é€šè¿‡ SPIå‘é€ä¸€å­—èŠ‚æ•°æ® */
 	SPI_I2S_SendData(SPIx, uData);
 
 	SPITimeout = SPIT_FLAG_TIMEOUT;
-	/* µ±SPI½ÓÊÕ»º³åÆ÷Îª¿ÕÊ±µÈ´ı */
+	/* å½“SPIæ¥æ”¶ç¼“å†²å™¨ä¸ºç©ºæ—¶ç­‰å¾… */
 	while (SPI_I2S_GetFlagStatus(SPIx, SPI_I2S_FLAG_RXNE) == RESET)
 		;
 	{

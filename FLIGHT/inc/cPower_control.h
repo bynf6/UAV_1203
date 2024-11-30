@@ -23,9 +23,9 @@ typedef struct
     u16 uBase_Thrust; // 基础油门值
     u16 uThrust;      // 输出油门值
 
-} UAV_Power_Struct;
+} Power_Ctl_Struct;
 
-extern UAV_Power_Struct UAV_Power;
+extern Power_Ctl_Struct Power_Ctl;
 
 void vInit_Power_Param(void);
 void vMotor_Power(void);

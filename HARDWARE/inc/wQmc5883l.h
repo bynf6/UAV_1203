@@ -2,7 +2,8 @@
 #define __WQMC5883L_H
 
 #include "stm32f10x.h"
-#include "wSystem.h"
+#include "stm32f10x_conf.h"
+#include "cInterface.h"
 // SI pin to VDD
 #define QMC5883L_ADDR (0x0D << 1)
 // SI pin to END
@@ -24,34 +25,34 @@
 #define QMC5883L_TEMP_LSB_REG 0x07
 #define QMC5883L_TEMP_MSB_REG 0x08
 
-#define QMC5883L_CONRTOL_REG 0x09 //[7:6]OSR,[5:4]RNG,[3:2]ODR,[1:0]MODE
+#define QMC5883L_CONTROL_REG 0x09 //[7:6]OSR,[5:4]RNG,[3:2]ODR,[1:0]MODE
 
 #define QMC5883L_RESET_REG 0x0B
 #define QMC5883L_CHIP_ID_REG 0x0D
 
-// 模块模式设置[1:0]
-#define QMC5883L_CONRTOL_MODE0 0x00 // Standby
-#define QMC5883L_CONRTOL_MODE1 0x01 // Continuous
-#define QMC5883L_CONRTOL_MODE2 0x02 // Reserve
-#define QMC5883L_CONRTOL_MODE3 0x03 // Reserve
+// 模块模式设置[1:0]control
+#define QMC5883L_CONTROL_MODE0 0x00 // Standby
+#define QMC5883L_CONTROL_MODE1 0x01 // Continuous
+#define QMC5883L_CONTROL_MODE2 0x02 // Reserve
+#define QMC5883L_CONTROL_MODE3 0x03 // Reserve
 
 // 数据采集频率[3:2]
-#define QMC5883L_CONRTOL_ODR0 0x00 // 10Hz
-#define QMC5883L_CONRTOL_ODR1 0x01 // 50Hz
-#define QMC5883L_CONRTOL_ODR2 0x02 // 100Hz
-#define QMC5883L_CONRTOL_ODR3 0x03 // 200Hz
+#define QMC5883L_CONTROL_ODR0 0x00 // 10Hz
+#define QMC5883L_CONTROL_ODR1 0x01 // 50Hz
+#define QMC5883L_CONTROL_ODR2 0x02 // 100Hz
+#define QMC5883L_CONTROL_ODR3 0x03 // 200Hz
 
 // 灵敏度设置[5:4]
-#define QMC5883L_CONRTOL_RNG0 0x00 // 2G
-#define QMC5883L_CONRTOL_RNG1 0x01 // 8G
-#define QMC5883L_CONRTOL_RNG2 0x02 // Reserve
-#define QMC5883L_CONRTOL_RNG3 0x03 // Reserve
+#define QMC5883L_CONTROL_RNG0 0x00 // 2G
+#define QMC5883L_CONTROL_RNG1 0x01 // 8G
+#define QMC5883L_CONTROL_RNG2 0x02 // Reserve
+#define QMC5883L_CONTROL_RNG3 0x03 // Reserve
 
 // 过采样率设置[7:6]
-#define QMC5883L_CONRTOL_OSR0 0x00 // 512
-#define QMC5883L_CONRTOL_OSR1 0x01 // 256
-#define QMC5883L_CONRTOL_OSR2 0x02 // 128
-#define QMC5883L_CONRTOL_OSR3 0x03 // 64
+#define QMC5883L_CONTROL_OSR0 0x00 // 512
+#define QMC5883L_CONTROL_OSR1 0x01 // 256
+#define QMC5883L_CONTROL_OSR2 0x02 // 128
+#define QMC5883L_CONTROL_OSR3 0x03 // 64
 
 // 磁力计校准参数结构体
 typedef struct
@@ -72,34 +73,16 @@ typedef struct
 #define Z_MAX 2065
 #define Z_GAIN 1.0999
 
-void vCalibrate(int16_t *input, Mag_Cal_Param *param);
-void vMag_Calibration(void);
-void vGet_Mag_Cal(void);
-/**************************************************************************
-QMC5883L初始化函数，返回值1:成功
-**************************************************************************/
 uint8_t uQMC5883L_Init(bool flag);
-
-/**************************************************************************
-QMC5883L写数据函数，返回值1:成功
-**************************************************************************/
+void vQMC5883L_Reset(void);
+uint8_t uxQMC5883L_ReadID(void);
+uint8_t uxQMC5883L_Get_Mag(short *sM);
 uint8_t uQMC5883L_WriteReg(uint8_t uReg_Add, uint8_t uReg_Data);
-
-/**************************************************************************
-QMC5883L读数据函数，返回值1:成功
-**************************************************************************/
 uint8_t uQMC5883L_ReadData(uint8_t uReg_Add, uint8_t *uBuf, uint8_t uNum);
 
-// 发复位指令,没有从地址，设置为0xff
-void vQMC5883L_Reset(void);
-// 读取QMC5883L的ID值
-uint8_t vQMC5883L_ReadID(void);
-
-// 读取三轴磁力的ADC值
-uint8_t vQMC5883L_Get_Mag(short *sM);
-
-// 磁力计输出值校准
+void vGet_Mag_Cal(void);
+void vMag_Calibration(void);
+void vCalibrate(int16_t *input, Mag_Cal_Param *param);
 void vGet_Mag(short *sM, float *fM);
 
-void judge(int16_t *In, int16_t *max, int16_t *min, int16_t *offset);
 #endif /*__WQMC5883L_H*/

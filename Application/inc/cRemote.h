@@ -46,7 +46,6 @@ typedef enum // 遥控解锁状态机
 extern Remote_Struct Remote;
 
 int xRC_Data_Anl(u16 uHz);
-void vRemote_Lock(void);
 static void svReset_State(void);
 static void svRemote_Unlock(Machine *Status);
 static void svRemote_Data(void);

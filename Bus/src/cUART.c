@@ -8,23 +8,23 @@
 
 #define UARTx DEBUG_USARTx
 
-// ÖØ¶¨Ïòc¿âº¯Êýprintfµ½´®¿Ú£¬ÖØ¶¨Ïòºó¿ÉÊ¹ÓÃprintfº¯Êý
+// é‡å®šå‘cåº“å‡½æ•°printfåˆ°ä¸²å£ï¼Œé‡å®šå‘åŽå¯ä½¿ç”¨printfå‡½æ•°
 int fputc(int ch, FILE *f)
 {
-	/* ·¢ËÍÒ»¸ö×Ö½ÚÊý¾Ýµ½´®¿Ú */
+	/* å‘é€ä¸€ä¸ªå­—èŠ‚æ•°æ®åˆ°ä¸²å£ */
 	USART_SendData(UARTx, (uint8_t)ch);
-	/* µÈ´ý·¢ËÍÍê±Ï */
+	/* ç­‰å¾…å‘é€å®Œæ¯• */
 	while (USART_GetFlagStatus(UARTx, USART_FLAG_TXE) == RESET)
 		;
 
 	return (ch);
 }
 
-// ÖØ¶¨Ïòc¿âº¯Êýscanfµ½´®¿Ú£¬ÖØÐ´Ïòºó¿ÉÊ¹ÓÃscanf¡¢getcharµÈº¯Êý
+// é‡å®šå‘cåº“å‡½æ•°scanfåˆ°ä¸²å£ï¼Œé‡å†™å‘åŽå¯ä½¿ç”¨scanfã€getcharç­‰å‡½æ•°
 int fgetc(FILE *f)
 {
 	u16 uData;
-	/* µÈ´ý´®¿ÚÊäÈëÊý¾Ý */
+	/* ç­‰å¾…ä¸²å£è¾“å…¥æ•°æ® */
 	while (USART_GetFlagStatus(UARTx, USART_FLAG_RXNE) == RESET)
 		;
 	uData = (int)USART_ReceiveData(UARTx);

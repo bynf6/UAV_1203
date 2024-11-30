@@ -112,6 +112,26 @@ void vUSARTx_DMA_Config(void)
 }
 
 /**
+ * @brief 是否使能DMA传输
+ *
+ * @param NewState ENABLE使能，DISABLE不使能
+ */
+static void svDMA_CMD(FunctionalState NewState)
+{
+	DMA_Cmd(USART_TX_DMA_CHANNEL, NewState);
+}
+
+/**
+ * @brief 是否使能串口DMA传输
+ *
+ * @param NewState ENABLE使能，DISABLE不使能
+ */
+static void svUSARTx_DMA_CMD(FunctionalState NewState)
+{
+	USART_DMACmd(DEBUG_USARTx, USART_DMAReq_Tx, NewState);
+}
+
+/**
  * @brief 串口传输，等待发送完成占用CPU
  *
  * @param buffer 数据数组
@@ -155,25 +175,6 @@ void vUSARTx_DMA_Tx_Data(u8 *puBuffer, u16 uSize)
 	svUSARTx_DMA_CMD(ENABLE);						 // 使能串口DMA传输
 }
 
-/**
- * @brief 是否使能DMA传输
- *
- * @param NewState ENABLE使能，DISABLE不使能
- */
-static void svDMA_CMD(FunctionalState NewState)
-{
-	DMA_Cmd(USART_TX_DMA_CHANNEL, NewState);
-}
-
-/**
- * @brief 是否使能串口DMA传输
- *
- * @param NewState ENABLE使能，DISABLE不使能
- */
-static void svUSARTx_DMA_CMD(FunctionalState NewState)
-{
-	USART_DMACmd(DEBUG_USARTx, USART_DMAReq_Tx, NewState);
-}
 
 /**
  * @brief 串口是否接收完成
@@ -196,9 +197,7 @@ void DEBUG_USART_IRQHandler(void)
 	{
 		uData = USART_ReceiveData(DEBUG_USARTx);
 		if (xUSARTx_Rx_Check(uData))
-		{
 			xSemaphoreGiveFromISR(xUSART_Rx_Ready, &pxHigherPriorityTaskWoken);
-		}
 
 		USART_ClearITPendingBit(DEBUG_USARTx, USART_IT_RXNE);
 		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken); // 触发上下文切换
