@@ -27,6 +27,7 @@
 #include "wMotor.h"
 #include "wMPU6050.h"
 #include "wQmc5883l.h"
+#include "cFlash.h"
 
 // 总线头文件
 #include "cSPI.h"

@@ -19,7 +19,7 @@
 #include "wSysTick_Delay.h"
 #include "cTimer.h"
 
-// 底层驱动驱动头文件
+// 中间层头文件
 #include "BSP.h"
 #include "cInterface.h"
 #include "cTransmission.h"
@@ -37,7 +37,7 @@
 #include "wCommunication.h"
 #include "cRemote.h"
 #include "cUWB.h"
-#include "cFlash.h"
+#include "cFlash_Cal.h"
 
 
 // 飞行头文件
