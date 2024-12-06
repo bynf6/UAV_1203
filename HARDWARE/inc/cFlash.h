@@ -6,7 +6,7 @@
 #include "FreeRTOS.h"
 
 /* STM32F103C8T6的FLash有64KB ,十六进制表示为0x10000 烧录程序区域,程序大小在Temple.map最后*/
-#define ADDR_FLASH_PAGE_64 ((uint32_t)0x08010000) /* EndFlash:64KB */
+#define ADDR_FLASH_PAGE_64 ((uint32_t)0x08010000) /* End of Flash addr:64KB */
 #define ADDR_FLASH_PAGE_63 ((uint32_t)0x0800FC00) /* Flash: 63KB */
 #define ADDR_FLASH_PAGE_62 ((uint32_t)0x0800F800) /* Flash: 62KB */
 #define ADDR_FLASH_PAGE_61 ((uint32_t)0x0800F400) /* Flash: 61KB */

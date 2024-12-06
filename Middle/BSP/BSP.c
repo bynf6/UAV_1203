@@ -27,7 +27,6 @@ bool xBPS_Init(void)
     vLED_Init();            // LED初始化
     vVoltage_Driver_Init(); // 电量检测ADC初始化
 
-  
     /* 外接模块 */
     // HC_SR04_Init(); // 超声波初始化
     // Q_Alt.sensor.OpticFlow = xLC306_OF_Init(19200); // 配置光流串口并对其初始化
@@ -40,6 +39,7 @@ bool xBPS_Init(void)
     }
     else
         PRINT_INFO("IMU Init SUCCEED\n");
+
     return true;
 }
 

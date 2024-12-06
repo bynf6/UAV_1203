@@ -17,7 +17,6 @@
 void vLED_Init(void)
 {
 	GPIO_InitTypeDef GPIO_LED_Init;
-	GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE);
 
 	// 配置GPIO端口
 	//  PWM通道1LED GPIO 初始化
@@ -48,6 +47,7 @@ void vLED_Init(void)
 	GPIO_LED_Init.GPIO_Speed = GPIO_Speed_2MHz;
 	GPIO_Init(G_TIM_CH4_LED_PORT, &GPIO_LED_Init);
 
+	GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE);
 	// 熄灭指示灯
 	LED_OFF();
 }
