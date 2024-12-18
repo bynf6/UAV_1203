@@ -33,7 +33,7 @@ static void svUAV_Param_Init(void)
 // 系统初始化
 int xSystem_Init(void)
 {
-
+	// HARDWARE Driver Init
 	while (!xBPS_Init())
 		;
 
@@ -49,10 +49,6 @@ int xSystem_Init(void)
 	svUAV_Param_Init(); // 结构体初始化
 
 	vFlash_Test();
-	while (1)
-	{
-		/* code */
-	}
 
 	// 测试电机和LED灯，从电机1到电机4
 	vM_test();
@@ -61,6 +57,7 @@ int xSystem_Init(void)
 	return 1;
 }
 
+// 传感器数据读取，高度融合，位置估计，模式控制器，PID定高自稳，电机输出
 void vLoop_200Hz_Task(void *parameter)
 {
 	u32 uLastWakeTime = uGetSysTickCnt();
@@ -68,11 +65,11 @@ void vLoop_200Hz_Task(void *parameter)
 	{
 
 		/*--------------9轴数据获取----------------------*/
-		vGetSensorData(); // MPU6050获取6轴数据,磁力计，计算欧拉角,四元数42
+		vGetSensorData(); // MPU6050获取9轴数据,计算欧拉角,四元数
 
 		/*-------------气压计高度融合----------------------*/
-		vSPL06_Fus(RATE_200_HZ);
 		vEstimation_Task(); // 位置估计，UWB和IMU位置融合
+		vSPL06_Fus(RATE_200_HZ);
 
 		/*--------------模式控制器----------------------*/
 		vMode_Controller();
@@ -85,11 +82,10 @@ void vLoop_200Hz_Task(void *parameter)
 			if (Q_Alt.Mode == HEIGHT || Q_Alt.Mode == TRACKING)
 				vPosXY_PID_Ctl();
 
-			// 定高控制
-			vHeight_PID_Ctl();
-			vAttitude_PID_Ctl(); // 0.02ms 自稳串级PID
+			vHeight_PID_Ctl();	 // 高度PID控制
+			vAttitude_PID_Ctl(); // 姿态串级PID自稳
 
-			// vUpdate_BaseThrust(RATE_200_HZ);
+			// vUpdate_BaseThrust(RATE_200_HZ); //定高base油门更新
 		}
 		else
 		{
@@ -106,17 +102,17 @@ void vLoop_200Hz_Task(void *parameter)
 	}
 }
 
-float dis;
 void vLoop_50Hz_Task(void *parameter)
 {
 	u32 uLastWakeTime = uGetSysTickCnt();
 
 	while (1)
 	{
-		// vTest();
-		// dis = fRead_SR04_Dis();
+		// vTest();//轨迹规划debug
+		// dis = fRead_SR04_Dis(); //超声波读取数据
+
 		// 此任务以50Hz的频率运行
-		vTaskDelayUntil(&uLastWakeTime, F2T(RATE_1_HZ));
+		vTaskDelayUntil(&uLastWakeTime, F2T(RATE_50_HZ));
 	}
 }
 
@@ -157,17 +153,17 @@ void vLoop_1Hz_Task(void *parameter)
 	while (1)
 	{
 		// 初始化气压计,气压计存在温漂
-		vReset_SPL06();
+		// vReset_SPL06();
 
 		// 获取电源电压值
+		// Q_Alt.fVoltage = xGet_Voltage();
 		vVoltage_Read(&Q_Alt.fVoltage);
-
 		// 判断遥控器是否在线，防止失控
 		if (RC_Cnt == 0)
 			vUAV_Lock();
 		RC_Cnt = 0;
 
-		vShow_HeapSize();
+		// vShow_HeapSize();
 
 		//  此任务以1Hz的频率运行
 		vTaskDelayUntil(&uLastWakeTime, F2T(RATE_1_HZ));
@@ -194,6 +190,83 @@ void vRemote_Anl_Task(void *parameter)
 	}
 }
 
+// 光流数据
+void vOF_Task(void *parameter)
+{
+	u32 uLastWakeTime = uGetSysTickCnt();
+	float sfVx_FIFO[10];
+	float sfVy_FIFO[10];
+	while (1)
+	{
+		if (Optflow_Prase())
+		{
+			// 低通滤波原始数据，带滞后
+			vBut_LPF_First(&Pixel_OF.fX_Data, 0.1, 2, &Pixel_OF.fX_Data_LPF);
+
+			// 光流累计积分像素位移
+			Pixel_OF.fX_Int += Pixel_OF.fX_Data_LPF;
+			Pixel_OF.fY_Int += Pixel_OF.fY_Data_LPF;
+			{
+
+				// // 传感器倾角补偿像素，负方向
+				// Pixel_OF.fX_Ang = 600.0f * tan(Q_Alt.fEu[0] * ATR);
+				// Pixel_OF.fY_Ang = 600.0f * tan(Q_Alt.fEu[1] * ATR);
+
+				// // 光流角度补偿
+				// vBut_LPF_First(&Pixel_OF.fX_Ang, 0.1, 1, &Pixel_OF.fX_Ang_LPF);
+				// vBut_LPF_First(&Pixel_OF.fY_Ang, 0.1, 1, &Pixel_OF.fY_Ang_LPF);
+			}
+
+			// 光流输出的实际高度cm(激光测距，2m内有效)
+			Pixel_OF.fOF_PosZ = xGet_Pos(Z);
+
+			/* 高度测量大于10cm */
+			if (Pixel_OF.fOF_PosZ > 10)
+				/* 1个像素对应的位移距离，单位cm */
+				Pixel_OF.fOF_coeFF = Pixel_OF.fOF_PosZ * 0.01f * (0.2131946f);
+			else
+				Pixel_OF.fOF_coeFF = 0;
+
+			// 光流数据与补偿角度融合输出实际位移像素(根据安装位置变换角度)
+			Pixel_OF.fX_Out = (Pixel_OF.fX_Int);
+			Pixel_OF.fY_Out = -(Pixel_OF.fY_Int);
+
+			// 2帧之间位移变化量，单位cm
+			Pixel_OF.fOF_deltaPosX = (Pixel_OF.fX_Out - Pixel_OF.fX_Last_Out) * Pixel_OF.fOF_coeFF;
+			Pixel_OF.fOF_deltaPosY = (Pixel_OF.fY_Out - Pixel_OF.fY_Last_Out) * Pixel_OF.fOF_coeFF;
+
+			// 光流输出实际位移cm
+			Pixel_OF.fOF_PosX += Pixel_OF.fOF_deltaPosX;
+			Pixel_OF.fOF_PosY += Pixel_OF.fOF_deltaPosY;
+
+			Pixel_OF.fDt = 1.0f / RATE_50_HZ;
+			// 获取光流速度cm/s
+			Pixel_OF.fOF_VelX = Pixel_OF.fOF_deltaPosX / Pixel_OF.fDt;
+			Pixel_OF.fOF_VelY = Pixel_OF.fOF_deltaPosY / Pixel_OF.fDt;
+
+			// 获取上一时刻的光流位移像素
+			Pixel_OF.fX_Last_Out = Pixel_OF.fX_Out;
+			Pixel_OF.fY_Last_Out = Pixel_OF.fY_Out;
+
+			/* 速度低通 cm/s */
+			vBut_LPF_First(&Pixel_OF.fOF_VelX, 0.15, 2, &Pixel_OF.fOF_VelX_LPF);
+
+			// 入栈用于求滑动平均值
+			vFIFO_Queuf(sfVx_FIFO, Pixel_OF.fOF_VelX_LPF, VXYZ_BUF_SIZE);
+			vFIFO_Queuf(sfVy_FIFO, Pixel_OF.fOF_VelY_LPF, VXYZ_BUF_SIZE);
+
+			// 滑动平均求速度cm/s²
+			EstData.Est_Vel[X] = 0.01 * xAve_Get(sfVx_FIFO, VXYZ_BUF_SIZE);
+			EstData.Est_Vel[Y] = 0.01 * xAve_Get(sfVy_FIFO, VXYZ_BUF_SIZE);
+
+			// 位移
+			EstData.Est_Pos[X] = 0.01 * Pixel_OF.fOF_PosX;
+			EstData.Est_Pos[Y] = 0.01 * Pixel_OF.fOF_PosY;
+		}
+		// 此任务以50Hz的频率运行
+		vTaskDelayUntil(&uLastWakeTime, F2T(RATE_50_HZ));
+	}
+}
 /**
  * @brief 打印剩下堆空间
  *

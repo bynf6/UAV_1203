@@ -14,7 +14,7 @@ __PosCtrl__ Ctrl_Alt;
  */
 void vMode_Controller(void)
 {
-	// 高度控制流程
+	// 高度控制状态机
 	svFly_State_Mode();
 	// 当前无人机状态判断
 	switch (Q_Alt.Mode)
@@ -22,7 +22,7 @@ void vMode_Controller(void)
 
 	// 遥控器定高定点模式
 	case HEIGHT:
-		svSet_Pos_Ctl(true);
+		svSet_Pos_Ctl(false);
 		svPos_Controller();
 		break;
 
@@ -30,6 +30,7 @@ void vMode_Controller(void)
 	case NORMAL:
 		vSet_Attitude(Remote.fRoll, Remote.fPitch, Remote.fYaw);
 		break;
+
 	// 路径跟踪模式
 	case TRACKING:
 		svSet_Pos_Ctl(true);
@@ -51,6 +52,8 @@ static void svPos_Controller(void)
 	Ctrl_Alt.fEx_Pos[Y] = Remote.fRoll * 8;
 	// 设置当前位置
 	vSet_PosXY(Ctrl_Alt.fStay_Pos[X] + Ctrl_Alt.fEx_Pos[X], Ctrl_Alt.fStay_Pos[Y] + Ctrl_Alt.fEx_Pos[Y]);
+	Ctrl_Alt.fEx_Vel[X] = Remote.fPitch * 8;
+	Ctrl_Alt.fEx_Vel[Y] = Remote.fRoll * 8;
 }
 
 /**
@@ -80,14 +83,11 @@ static void svFly_State_Mode(void)
 
 	// 起飞状态下，速度环驱动无人机达到指定高度，进入定高模式
 	case TAKE_OFF:
-		svSet_Height_Ctl(false);
-		Ctrl_Alt.fEx_Vel[Z] = MAX_Vel;
+		svSet_Height(xGet_Pos(Z) + 20);
+		svSet_Height_Ctl(true);
 		// 若到达指定高度，进入飞行模式,从速度环衔接到位置环
-		if (xGet_Pos(Z) > Ctrl_Alt.fClick_Height - 20 || (xPosZ_Pid.fOut < MAX_Vel))
-		{
-			svSet_Height_Ctl(true);
+		if (xGet_Pos(Z) > Ctrl_Alt.fClick_Height - 50)
 			Ctrl_Alt.Fly_State = FLYING;
-		}
 
 		break;
 
@@ -110,10 +110,10 @@ static void svFly_State_Mode(void)
 
 	// 降落状态
 	case LANDING:
-		Ctrl_Alt.fEx_Vel[Z] = xGet_Vel(Z) - 20;
-		svSet_Height_Ctl(false);
+		svSet_Height_Ctl(true);
+		svSet_Height(xGet_Pos(Z) - 30);
 		// 降落时,碰撞地面,加速度大于0代表落地,进入自锁模式(近地效应气压计值会突增)
-		if ((fabs(xGet_Acc(Z)) > 300.0f && xGet_Pos(Z) < 30) || fabs(xGet_Acc(Z)) > 650.0f)
+		if ((fabs(xGet_Acc(Z)) > 300.0f && xGet_Pos(Z) < 30) || fabs(xGet_Acc(Z)) > 550.0f)
 			vUAV_Lock();
 		break;
 

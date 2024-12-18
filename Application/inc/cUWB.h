@@ -2,6 +2,17 @@
 #define __CUWB_H__
 
 #include "wSystem.h"
+#include <string.h>
+typedef struct
+{
+    u16 uMask;           // 有几个测距值有效
+    uint64_t uRange[4];  // 测距数据
+    u32 uFN;             // 串口帧数据++
+    u16 uRN;             // 测距次数
+    uint64_t uRANGETIME; // 测距时间
+    char xrIDt_IDa[4];   // 当前角色
+    u32 RX_POWER;        // 接收功率
+} UWB_Rx_Struct;
 
 typedef struct
 {
@@ -30,5 +41,5 @@ void vUWB_test(void *pvParameters);
  * 一次只解码一个UWB数据，需要解码4次才能实现一次定位
  **************************************************************************/
 int xUWB_UART_Decode(void);
-
+int xUWB_Decode(u8 *pxBuf);
 #endif /* __CUWB_H__*/

@@ -38,7 +38,7 @@ typedef enum
 // 外设寄存器地址
 #define UWB_USART_DR_ADDRESS (USART3_BASE + 0x04)
 // 一次发送的数据量
-#define UWB_RX_BUF_SIZE 400
+#define UWB_RX_BUF_SIZE 100
 
 #else
 
@@ -63,23 +63,18 @@ typedef enum
 #define UWB_USART_RX_DMA_CHANNEL DMA1_Channel6    // 串口对应的DMA请求通道
 #define UWB_USART_DR_ADDRESS (USART2_BASE + 0x04) // 外设寄存器地址
 #define UWB_USART_MD_ADDRESS ((u32)uUWB_RX_BUF)   // 内存地址
+
 #define UWB_RX_BUF_SIZE 100                       // 最大接收数据长度
 
 #endif
 
-// extern volatile uint8_t uUWB_RX_BUF[UWB_RX_BUF_SIZE];
-extern volatile uint16_t uUWB_RX_BUF[UWB_RX_BUF_SIZE];
-/********************************************************************
- * @brief  UWB串口初始化
- * @param  无
- * @retval 无
- ********************************************************************/
+extern uint8_t uUWB_RX_BUF[UWB_RX_BUF_SIZE];
 
 void vUWB_Init(void);
-/**************************************************************************
-vGet_UWB_Semaphore函数
-获取UWB数据信号量
-**************************************************************************/
-int xGet_UWB_Semaphore(void);
+int xUWB_Status(void);
 
+static void svNVIC_Config(void);
+static void svUSARTx_DMA_Config(void);
+static void svDMA_CMD(FunctionalState NewState);
+static void svUWB_DMA_CMD(FunctionalState NewState);
 #endif /* __CUWBUSART_H__ */

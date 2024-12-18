@@ -6,22 +6,18 @@
 #include "cUWBUsart.h"
 
 // UWB串口接收数组
-// volatile uint8_t uUWB_RX_BUF[UWB_RX_BUF_SIZE] = {0};
-volatile uint16_t uUWB_RX_BUF[UWB_RX_BUF_SIZE] = {0};
+uint8_t uUWB_RX_BUF[UWB_RX_BUF_SIZE] = {0};
 
-// 数据读取成功二值信号量
-static SemaphoreHandle_t hUWB_Data_Ready;
+static SemaphoreHandle_t hUWB_Rx_Ready; // 串口接收信号量
 
-static void svUSARTx_DMA_Config(DMA_type xDMA_type); // DMA配置
-static void svNVIC_Config(void);					 // 中断优先级配置
-/********************************************************************
- * @brief  UWB串口初始化
+/**
+ * @brief UWB串口初始化
  *
- ********************************************************************/
+ */
 void vUWB_Init(void)
 {
 	// 信号量初始化
-	hUWB_Data_Ready = xSemaphoreCreateBinary();
+	hUWB_Rx_Ready = xSemaphoreCreateBinary();
 	GPIO_InitTypeDef GPIO_InitStructure;
 	USART_InitTypeDef USART_InitStructure;
 
@@ -40,16 +36,30 @@ void vUWB_Init(void)
 	USART_InitStructure.USART_Parity = USART_Parity_No;								// 配置校验位
 	USART_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None; // 配置硬件流控制
 	USART_InitStructure.USART_Mode = USART_Mode_Rx;									// 配置工作模式，收发一起
+	USART_Init(UWB_USARTx, &USART_InitStructure);									// 完成串口的初始化配置
 
-	USART_Init(UWB_USARTx, &USART_InitStructure);	   // 完成串口的初始化配置
-	USART_ITConfig(UWB_USARTx, USART_IT_IDLE, ENABLE); // 使能空闲中断
 	svNVIC_Config();
-	USART_Cmd(UWB_USARTx, ENABLE); // 使能串口
+	USART_ITConfig(UWB_USARTx, USART_IT_IDLE, ENABLE); // 使能空闲中断
+	USART_Cmd(UWB_USARTx, ENABLE);					   // 使能串口
 
-	svUSARTx_DMA_Config(DMA_HalfWord);
+	svUSARTx_DMA_Config();
+	svUWB_DMA_CMD(ENABLE); // 使能串口DMA传输
 }
 
-// 中断优先级配置
+/**
+ * @brief 串口是否接收完成 portMAX_DELAY
+ *
+ * @return int
+ */
+int xUWB_Status(void)
+{
+	return (xSemaphoreTake(hUWB_Rx_Ready, 0) == pdTRUE);
+}
+
+/**
+ * @brief 初始化串口空闲中断优先级
+ *
+ */
 static void svNVIC_Config(void)
 {
 	NVIC_InitTypeDef NVIC_InitStruct;
@@ -59,112 +69,93 @@ static void svNVIC_Config(void)
 	NVIC_InitStruct.NVIC_IRQChannelSubPriority = 0;
 	NVIC_Init(&NVIC_InitStruct);
 }
-/********************************************************************
- * @brief  USARTx TX DMA 配置，内存到外设(USART1->DR)
- * @param  无
- * @retval 无
- ********************************************************************/
-static void svUSARTx_DMA_Config(DMA_type xDMA_type)
+
+/**
+ * @brief USART2 RX DMA 配置，外设(USART2->DR)到内存
+ *
+ */
+static void svUSARTx_DMA_Config(void)
 {
 	DMA_InitTypeDef DMA_InitStructure;
-	// 开启DMA时钟
-	RCC_AHBPeriphClockCmd(RCC_AHBPeriph_DMA1, ENABLE);
+	RCC_AHBPeriphClockCmd(RCC_AHBPeriph_DMA1, ENABLE);				 // 开启DMA时钟
+	DMA_InitStructure.DMA_PeripheralBaseAddr = UWB_USART_DR_ADDRESS; // 设置DMA源地址：串口数据寄存器地址*/
+	DMA_InitStructure.DMA_MemoryBaseAddr = UWB_USART_MD_ADDRESS;	 // 内存地址(要传输的变量的指针)
+	DMA_InitStructure.DMA_DIR = DMA_DIR_PeripheralSRC;				 // 方向：从外设到内存
+	DMA_InitStructure.DMA_BufferSize = UWB_RX_BUF_SIZE;				 // 传输大小
+	DMA_InitStructure.DMA_PeripheralInc = DMA_PeripheralInc_Disable; // 外设地址不增
+	DMA_InitStructure.DMA_MemoryInc = DMA_MemoryInc_Enable;			 // 内存地址自增
 
-	// 设置DMA源地址：串口数据寄存器地址*/
-	DMA_InitStructure.DMA_PeripheralBaseAddr = UWB_USART_DR_ADDRESS;
-	// 内存地址(要传输的变量的指针)
-	DMA_InitStructure.DMA_MemoryBaseAddr = UWB_USART_MD_ADDRESS;
-	// 方向：从外设到内存
-	DMA_InitStructure.DMA_DIR = DMA_DIR_PeripheralSRC;
-	// 传输大小
-	DMA_InitStructure.DMA_BufferSize = UWB_RX_BUF_SIZE;
-	// 外设地址不增
-	DMA_InitStructure.DMA_PeripheralInc = DMA_PeripheralInc_Disable;
-	// 内存地址自增
-	DMA_InitStructure.DMA_MemoryInc = DMA_MemoryInc_Enable;
-	// 选择传输数据的Datasize
-	switch (xDMA_type)
-	{
-	case DMA_Byte:
-		DMA_InitStructure.DMA_PeripheralDataSize = DMA_PeripheralDataSize_Byte;
-		DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_Byte;
-		break;
-	case DMA_HalfWord:
-		DMA_InitStructure.DMA_PeripheralDataSize = DMA_PeripheralDataSize_HalfWord;
-		DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_HalfWord;
-		break;
-	case DMA_Word:
-		DMA_InitStructure.DMA_PeripheralDataSize = DMA_PeripheralDataSize_Word;
-		DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_Word;
-		break;
+	DMA_InitStructure.DMA_PeripheralDataSize = DMA_PeripheralDataSize_Byte;
+	DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_Byte; // 选择传输数据的Datasize
 
-	default:
-		break;
-	}
-	// DMA模式，一次或者循环模式
-	//		DMA_InitStructure.DMA_Mode = DMA_Mode_Normal ;
-	DMA_InitStructure.DMA_Mode = DMA_Mode_Circular;
-	// 优先级：中
-	DMA_InitStructure.DMA_Priority = DMA_Priority_Medium;
-	// 禁止内存到内存的传输
-	DMA_InitStructure.DMA_M2M = DMA_M2M_Disable;
-	// 配置DMA通道
-	DMA_Init(UWB_USART_RX_DMA_CHANNEL, &DMA_InitStructure);
-	// 使能DMA
-	DMA_Cmd(UWB_USART_RX_DMA_CHANNEL, ENABLE);
+	// DMA_InitStructure.DMA_Mode = DMA_Mode_Normal ;
+	DMA_InitStructure.DMA_Mode = DMA_Mode_Circular;			// DMA模式，一次或者循环模式
+	DMA_InitStructure.DMA_Priority = DMA_Priority_High;		// 优先级：高
+	DMA_InitStructure.DMA_M2M = DMA_M2M_Disable;			// 禁止内存到内存的传输
+	DMA_Init(UWB_USART_RX_DMA_CHANNEL, &DMA_InitStructure); // 配置DMA通道
 
-	USART_DMACmd(UWB_USARTx, USART_DMAReq_Rx, ENABLE);
+	// 使能DMA 6通道
+	svDMA_CMD(ENABLE);
 }
 
-/********************************************************************
- * @brief  串口空闲中断.
- * @param  无
- * @retval 无
- ********************************************************************/
+/**
+ * @brief 是否使能DMA传输
+ *
+ * @param NewState ENABLE使能，DISABLE不使能
+ */
+static void svDMA_CMD(FunctionalState NewState)
+{
+	DMA_Cmd(UWB_USART_RX_DMA_CHANNEL, NewState);
+}
+
+/**
+ * @brief 是否使能UWB串口DMA传输
+ *
+ * @param NewState ENABLE使能，DISABLE不使能
+ */
+static void svUWB_DMA_CMD(FunctionalState NewState)
+{
+	USART_DMACmd(UWB_USARTx, USART_DMAReq_Tx, NewState);
+}
+
+/**
+ * @brief 串口空闲中断，接收UWB模块数据
+ *
+ */
 void UWB_USART_IRQHandler(void)
 {
+	// 若未初始化完毕
+	if (!xOffset_Ready())
+		return;
+
+	BaseType_t pxHigherPriorityTaskWoken;
 
 	// uint16_t t;
 	if (USART_GetITStatus(UWB_USARTx, USART_IT_IDLE) != RESET) // 检查中断是否发生
 	{
-		DMA_Cmd(UWB_USART_RX_DMA_CHANNEL, DISABLE); // 关闭DMA传输
-
-		// t = DMA_GetCurrDataCounter(UWB_USART_RX_DMA_CHANNEL); // 获取剩余的数据数量
-
-		// printf("Length = %d \r\n", UWB_RX_BUF_SIZE - t);
-		// for (int i = 0; i < UWB_RX_BUF_SIZE - t; i++)
-		// {
-		// 	printf("%x ", uUWB_RX_BUF[i]);
-		// }
-
-		// printf("\r\n");
-		//  （接收数据数量 = SENDBUFF_SIZE - 剩余未传输的数据数量）
+		svDMA_CMD(DISABLE); // 关闭DMA传输
+		{
+			// t = DMA_GetCurrDataCounter(UWB_USART_RX_DMA_CHANNEL); // 获取剩余的数据数量
+			// printf("Length = %d \r\n", UWB_RX_BUF_SIZE - t);
+			// for (int i = 0; i < UWB_RX_BUF_SIZE - t; i++)
+			// {
+			// 	printf("%x ", uUWB_RX_BUF[i]);
+			// }
+			// printf("\r\n");
+			//  （接收数据数量 = SENDBUFF_SIZE - 剩余未传输的数据数量）
+		}
 
 		// 重新设置传输的数据数量
 		DMA_SetCurrDataCounter(UWB_USART_RX_DMA_CHANNEL, UWB_RX_BUF_SIZE);
-
-		DMA_Cmd(UWB_USART_RX_DMA_CHANNEL, ENABLE); // 开启DMA传输
+		svDMA_CMD(ENABLE); // 开启DMA传输
 
 		USART_ReceiveData(UWB_USARTx);				  // 读取一次数据，不然会一直进中断
 		USART_ClearFlag(UWB_USARTx, USART_FLAG_IDLE); // 清除串口空闲中断标志位
 
-		// 若未初始化完毕
-		if (!xOffset_Ready())
-			return;
-
 		// 解析接收的数据，释放信号量
-		if (xUWB_UART_Decode())
-		{
-			xSemaphoreGiveFromISR(hUWB_Data_Ready, NULL);
-		}
+		if (xUWB_Decode(&uUWB_RX_BUF[0]))
+			xSemaphoreGiveFromISR(hUWB_Rx_Ready, &pxHigherPriorityTaskWoken);
 	}
-}
 
-/**************************************************************************
-	vGet_UWB_Semaphore函数
-	获取信号量
-**************************************************************************/
-int xGet_UWB_Semaphore(void)
-{
-	return xSemaphoreTake(hUWB_Data_Ready, portMAX_DELAY);
+	portYIELD_FROM_ISR(pxHigherPriorityTaskWoken); // 触发上下文切换
 }

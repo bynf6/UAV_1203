@@ -35,12 +35,12 @@ uint8_t uQMC5883L_Init(bool flag)
 		if (flag)
 		{
 			PRINT_INFO("Mag calibration\r\n");
-			vMag_Calibration();
+			//vMag_Calibration();
 		}
 		else
 		{
 			PRINT_INFO("Get mag calibration value\r\n");
-			vGet_Mag_Cal();
+			//vGet_Mag_Cal();
 		}
 		return 1;
 	}

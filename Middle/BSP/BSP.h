@@ -39,7 +39,7 @@
 // #include "cUWBUsart.h"
 
 // #include "cHC-SR04.h"
-// #include "wOpticFlow.h"
+#include "wOpticFlow.h"
 // #include "cOpitcFlow.h"
 
 bool xBPS_Init(void);

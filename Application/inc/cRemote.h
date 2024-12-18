@@ -9,9 +9,9 @@
 #include "task.h"
 
 // 遥控Z轴最大/小高度
-#define Remote_Max_Height 150
+#define Remote_Max_Height 200
 #define Remote_Min_Height 100
-#define Remote_Limit_Height 170
+#define Remote_Limit_Height Remote_Max_Height
 
 typedef struct // 接收遥控的控制数据，在0~4096间
 {

@@ -210,29 +210,29 @@ void Set_PID_Param(void)
 	/*-------------------------XY轴定点PID参数--------------------------------*/
 	// X轴位置环PI
 	xPosX_Pid.fKp = 1.38f; // 0.03
-	xPosX_Pid.fKi = 0.1f;
+	xPosX_Pid.fKi = 0.05f;
 	xPosX_Pid.fKd = 0.0f; // 0.005
 	xPosX_Pid.fDt = 1.02f / (float)RATE_200_HZ;
 	xPosX_Pid.fInt_Lim = xInt_Limit;
 
 	// Y轴位置环PI
 	xPosY_Pid.fKp = 1.38f;
-	xPosY_Pid.fKi = 0.1f;
+	xPosY_Pid.fKi = 0.05f;
 	xPosY_Pid.fKd = 0.0f;
 	xPosY_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xPosY_Pid.fInt_Lim = xInt_Limit;
 
 	// X轴速度环PD
 	xVelX_Pid.fKp = 0.05f; // 4.6
-	xVelX_Pid.fKi = 0.005f;
-	xVelX_Pid.fKd = 0.005f; // 0.2
+	xVelX_Pid.fKi = 0.00f;
+	xVelX_Pid.fKd = 0.008f; // 0.2
 	xVelX_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelX_Pid.fInt_Lim = xInt_Limit;
 
 	// Y轴速度环PD
 	xVelY_Pid.fKp = 0.05f; // 4.6
-	xVelY_Pid.fKi = 0.005f;
-	xVelY_Pid.fKd = 0.005f; // 0.2
+	xVelY_Pid.fKi = 0.00f;
+	xVelY_Pid.fKd = 0.008f; // 0.2
 	xVelY_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelY_Pid.fInt_Lim = xInt_Limit;
 
@@ -246,7 +246,7 @@ void Set_PID_Param(void)
 
 	// Z轴速度环PID
 	xVelZ_Pid.fKp = 2.32f;
-	xVelZ_Pid.fKi = 0.10f;
+	xVelZ_Pid.fKi = 0.15f;
 	xVelZ_Pid.fKd = 0.09f;
 	xVelZ_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelZ_Pid.fInt_Lim = xInt_Limit;

@@ -45,7 +45,14 @@ void PRINT_INFO(char *format, ...)
     va_start(ap, format);      // 初始化 ap 变量
     vsprintf(buf, format, ap); // 使用参数列表发送格式化输出到字符串
 
-    vUSARTx_Tx_Data((uint8_t *)buf, strlen(buf));
+    // vUSARTx_Tx_Data((uint8_t *)buf, strlen(buf));
+    for (int i = 0; i < strlen(buf); i++)
+    {
 
+        USART_SendData(DEBUG_USARTx, (uint8_t)buf[i]);
+        /* 等待发送完毕 */
+        while (USART_GetFlagStatus(DEBUG_USARTx, USART_FLAG_TXE) == RESET)
+            ;
+    }
     va_end(ap);
 }

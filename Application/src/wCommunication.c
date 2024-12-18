@@ -283,7 +283,7 @@ static void svANO_TX_Frame_Encode_DMA(void)
 	Cnt_num += uCnt;
 
 	// 发送遥控器的控制数据
-	float fRC_control[] = {NRF_Rx_Buf.yaw, NRF_Rx_Buf.thr, NRF_Rx_Buf.roll, NRF_Rx_Buf.pitch, NRF_Rx_Buf.AUX1, NRF_Rx_Buf.AUX2, Ctrl_Alt.Fly_State, Q_Alt.Mode};
+	float fRC_control[] = {NRF_Rx_Buf.yaw, NRF_Rx_Buf.thr, NRF_Rx_Buf.roll, NRF_Rx_Buf.pitch, NRF_Rx_Buf.AUX1, NRF_Rx_Buf.AUX2, Ctrl_Alt.Fly_State, Q_Alt.Mode, 0, 0};
 	uLen = sizeof(fRC_control) / sizeof(fRC_control[0]);
 	uCnt = uTx_FtoS16(guFHead, uHlen, FUC_RCDATA, FCHECK_SUM, &DMA_Buf[Cnt_num], fRC_control, uLen, Q_Ftob.fF_HeS);
 	Cnt_num += uCnt;
@@ -359,42 +359,46 @@ static void svANO_TX_Frame_Encode_DMA(void)
 	// 自定义数据发送8位float，最多8个值
 	float fSelf_define[] = {
 
-		Q_Alt.Mode,
-		Remote.AUX1,
-		Remote.AUX2,
-		// Pixel_OF.uQuality,
-
-		// Pixel_OF.fOF_PosZ,
-		// Pixel_OF.fZ_Data,
-
-		// Pixel_OF.fZ_Data,
-		// xGet_Pos(Z),
-
-		// Pixel_OF.fX_Int,
-		// -Pixel_OF.fX_Ang,
-		// xGet_Pos(X),
-		// xGet_Vel(X),
-
-		// Pixel_OF.fY_Int,
-		// -Pixel_OF.fY_Ang,
-		// xGet_Pos(Y),
-		// xGet_Vel(Y),
-
-		// Ctrl_Alt.Fly_State,
-		// Ctrl_Alt.fEx_Vel[2],
-
-		// xGet_Pos(X),
-		// xGet_Pos(Y),
 		// xPosX_Pid.fRef,
-		// xPosY_Pid.fRef,
-		// xIs_Arrived(),
-		// sqrt((xPosX_Pid.fRef - xGet_Pos(X)) * (xPosX_Pid.fRef - xGet_Pos(X)) + (xPosY_Pid.fRef - xGet_Pos(Y)) * (xPosY_Pid.fRef - xGet_Pos(Y))),
-		// xGet_Vel(X),
-		// xGet_Vel(Y),
-		// xVelX_Pid.fRef,
-		// xVelY_Pid.fRef,
+		// xGet_Pos(X),
+		// xPosX_Pid.fOut,
 
-		// Pixel_OF.uQuality,
+		// xPosY_Pid.fRef,
+		// xGet_Pos(Y),
+		// xPosY_Pid.fOut,
+
+		xVelX_Pid.fRef,
+		xVelY_Pid.fRef,
+		xGet_Vel(X),
+		xGet_Vel(Y),
+
+		xVelX_Pid.fOut,
+		xVelY_Pid.fOut,
+
+		Q_Ppid.fRef,
+		Q_Rpid.fRef,
+		// Pixel_OF.fOF_coeFF,
+		xGet_Pos(Y),
+		xGet_Pos(Z),
+		// Pixel_OF.fOF_VelX_LPF,
+		// Pixel_OF.fOF_VelY_LPF,
+		// Pixel_OF.fOF_PosZ,
+
+		// xPosX_Pid.fRef,
+		// xGet_Pos(X),
+		// xPosX_Pid.fOut,
+
+		// xPosY_Pid.fRef,
+		// xGet_Pos(Y),
+		// xPosY_Pid.fOut,
+		// Q_Alt.Mode,
+
+		// xGet_Pos(Z),
+		// xVelZ_Pid.fRef,
+		// xGet_Vel(Z),
+		// xVelZ_Pid.fOut,
+		// Ctrl_Alt.Fly_State,
+		// xGet_Acc(Z),
 	};
 
 	uLen = sizeof(fSelf_define) / sizeof(fSelf_define[0]);

@@ -39,8 +39,8 @@ void vUSARTx_DMA_Tx_Data(u8 *puBuffer, u16 uSize);
 
 int xUSARTx_Rx_Status(void);
 
-static void sv_USARTx_IT_NVIC_Config(void);
-static void sv_USARTx_DMA_NVIC_Config(void);
+static void svUSARTx_IT_NVIC_Config(void);
+static void svUSARTx_DMA_NVIC_Config(void);
 static void svDMA_CMD(FunctionalState NewState);
 static void svUSARTx_DMA_CMD(FunctionalState NewState);
 

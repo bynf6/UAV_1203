@@ -2,7 +2,7 @@
 
 // 滤波结构体
 UWB_EKF_State UWB_EKF;
-
+UWB_Rx_Struct UWB_Rx;
 void vUWB_test(void *pvParameters)
 {
     u32 uLastWakeTime = uGetSysTickCnt();
@@ -11,15 +11,18 @@ void vUWB_test(void *pvParameters)
     {
 
         t0 = time;
-        xGet_UWB_Semaphore(); // 等待接收UWB数据45ms
-        UWB_EKF.uTof_t1 = time - t0;
-        t0 = time;
+        if (xUWB_Status()) // 等待接收UWB数据45ms
+        {
 
-        MatSetVal(&UWB_EKF.Input_Data, &UWB_EKF.fData[0]); // 测量数据赋值矩阵
-        Mat_DotSelf(&UWB_EKF.Input_Data, 2);               // EKF更新值为测量数据的平方
+            UWB_EKF.uTof_t1 = time - t0;
+            t0 = time;
 
-        vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
-        UWB_EKF.uTof_t2 = time - t0;
+            MatSetVal(&UWB_EKF.Input_Data, &UWB_EKF.fData[0]); // 测量数据赋值矩阵
+            Mat_DotSelf(&UWB_EKF.Input_Data, 2);               // EKF更新值为测量数据的平方
+
+            vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
+            UWB_EKF.uTof_t2 = time - t0;
+        }
         // printf("%d\n", UWB_EKF.uTof_t2);
         vTaskDelayUntil(&uLastWakeTime, F2T(RATE_10_HZ));
     }
@@ -36,12 +39,12 @@ void vUWB_Task(void *pvParameters)
     while (1)
     {
 
-        xGet_UWB_Semaphore(); // 等待接收UWB数据45ms
-
-        MatSetVal(&UWB_EKF.Input_Data, &UWB_EKF.fData[0]);                           // 测量数据赋值矩阵
-        Mat_DotSelf(&UWB_EKF.Input_Data, 2);                                         // EKF更新值为测量数据的平方
-        vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
-
+        if (xUWB_Status()) // 等待接收UWB数据45ms
+        {
+            MatSetVal(&UWB_EKF.Input_Data, &UWB_EKF.fData[0]);                           // 测量数据赋值矩阵
+            Mat_DotSelf(&UWB_EKF.Input_Data, 2);                                         // EKF更新值为测量数据的平方
+            vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
+        }
         //   此任务以10Hz的频率运行
         vTaskDelayUntil(&uLastWakeTime, F2T(RATE_10_HZ));
     }
@@ -123,7 +126,7 @@ int xUWB_UART_Decode(void)
 
     //     return 1;
     // }
-     return 0;
+    return 0;
 }
 
 /**************************************************************************
@@ -131,9 +134,20 @@ int xUWB_UART_Decode(void)
  * 解码UWB数据流，获取测距信息，并通过线性拟合补偿原始数据
  * 一次只解码一个UWB数据，需要解码4次才能实现一次定位
  **************************************************************************/
-int xUWB_Decode(void)
+int xUWB_Decode(u8 *pxBuf)
 {
+    if (pxBuf[0] != 'm' && pxBuf[1] != 'c')
+        return 0;
+    UWB_Rx.uMask = pxBuf[3] << 8 | pxBuf[4];
+    
+    int base = 6;
 
-    // if (uUWB_RX_BUF[0] != "mc")
-    return 0;
+    for (int i = 0; i < 4; i++)
+    {
+        UWB_Rx.uRange[i] = 0;
+        for (int j = 0; j < 8; j++)
+            UWB_Rx.uRange[i] |= pxBuf[i * 9 + j + base] << (8 * (7 - j));
+    }
+
+    return 1;
 }

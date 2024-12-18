@@ -6,7 +6,7 @@
 #include "cUART.h"
 #include "wComUART.h"
 
-#define UARTx DEBUG_USARTx
+#define UARTx  DEBUG_USARTx
 
 // 重定向c库函数printf到串口，重定向后可使用printf函数
 int fputc(int ch, FILE *f)

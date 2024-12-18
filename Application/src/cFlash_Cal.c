@@ -19,15 +19,8 @@ Sensor_Type Sensor3 = {Axis_YXZ, 444, 555, -666, 1, 1, 1};
 // 测试程序
 void vFlash_Test(void)
 {
-
     vFlash_Write();
-
     vFlash_Read();
-
-    while (1)
-    {
-        /* code */
-    }
 }
 /**
  * @brief 矫正传感器读取的原始数据，根据结构体，修改数据输出顺序偏置和符号
@@ -213,9 +206,7 @@ void vGetSensor_FromFlash(Sensor_Type *pSensor, Flash_Data_Addr xAddr)
 {
     u32 uReadBuf[4];
 
-    // PRINT_INFO("Encode %x %x %x :\n", DATA_ADDR_FLASH, DATA_ADDR_FLASH | xAddr, DATA_ADDR_FLASH + xAddr);
     xFlashReadWord(DATA_ADDR_FLASH | xAddr, (uint32_t *)&uReadBuf[0], 4);
-    // vBuf_Debug(&uReadBuf[0], 4);
     vSensor_Decode(pSensor, uReadBuf);
 }
 
@@ -228,30 +219,13 @@ void vGetSensor_FromFlash(Sensor_Type *pSensor, Flash_Data_Addr xAddr)
 void vGetPID_FromFlash(CTRL_PID_P *pPid, Flash_Data_Addr xAddr)
 {
     float fReadBuf[5];
-    // PRINT_INFO("Encode %x %x %x :\n", DATA_ADDR_FLASH, DATA_ADDR_FLASH | xAddr, DATA_ADDR_FLASH + xAddr);
     xFlashReadWord(DATA_ADDR_FLASH | xAddr, (uint32_t *)&fReadBuf[0], 5);
-    // vBuf_Debug((u32 *)&fReadBuf[0], 5);
     pPid->fKp = fReadBuf[0];
     pPid->fKi = fReadBuf[1];
     pPid->fKd = fReadBuf[2];
     pPid->fDt = fReadBuf[3];
     pPid->fInt_Lim = fReadBuf[4];
-    // vPID_Debug(*pPid);
 }
-
-/**
- * @brief 加密传感器三轴顺序和正负号
- * 32位整型数据代表一个传感器的三轴顺序和读取数据的正负号
- * 从低到高3个字节解码，每个字节的低4位，代表某一轴和其正负号，其中低三位代表轴，第四位代表正负号
- * 轴号和正负号表示
- * Axis_X = 0x01,
- * Axis_Y = 0x02,
- * Axis_Z = 0x04,
- * Positive = 0x00,
- * Negative = 0x08,
- * @param uData 输入32位无符号整型数据
- * @return Sensor_Axis_Struct
- */
 
 /**
  * @brief 数据打印
@@ -276,17 +250,11 @@ void vBuf_Debug(u32 const *pBuf, u8 num)
 void vPID_Debug(CTRL_PID_P xPid)
 {
     PRINT_INFO("%4.2f %4.2f %4.2f %4.2f %4.2f ", xPid.fKp, xPid.fKi, xPid.fKd, xPid.fDt, xPid.fInt_Lim);
-    // PRINT_INFO("%4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f\n", xPid.fEx,
-    //            xPid.fRef,
-    //            xPid.fErr,
-    //            xPid.fOut,
-    //            xPid.fErr_last,
-    //            xPid.fD_err,
-    //            xPid.fE_Int,
-    //            xPid.fKP_Out,
-    //            xPid.fKI_Out,
-    //            xPid.fKD_Out);
+    PRINT_INFO("%4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f\n",
+               xPid.fEx, xPid.fRef, xPid.fErr, xPid.fOut, xPid.fErr_last,
+               xPid.fD_err, xPid.fE_Int, xPid.fKP_Out, xPid.fKI_Out, xPid.fKD_Out);
 }
+
 /**
  * @brief Sensor参数打印
  *
@@ -301,6 +269,7 @@ void vSensor_Debug(Sensor_Type xSensor)
         PRINT_INFO("%10d ", xSensor.Axes_Sign[i]);
     PRINT_INFO("\n");
 }
+
 /**
  * @brief s16结合为u32,2n个s16结合为n个u32，必须为偶数
  *
@@ -358,7 +327,7 @@ void vSensor_Decode(Sensor_Type *pSensor, u32 *pInput_Buf)
     s16 sBuf[6];
     vU32ToS16(&pInput_Buf[1], 3, sBuf);
 
-    pSensor->Axes = pInput_Buf[0];
+    pSensor->Axes = (XYZ_Axes)pInput_Buf[0];
 
     pSensor->xOffset[0] = sBuf[0];
     pSensor->xOffset[1] = sBuf[1];
@@ -368,6 +337,7 @@ void vSensor_Decode(Sensor_Type *pSensor, u32 *pInput_Buf)
     pSensor->Axes_Sign[1] = sBuf[4];
     pSensor->Axes_Sign[2] = sBuf[5];
 }
+
 /**
  * @brief 比较两个结构体是否一致
  *
@@ -380,6 +350,7 @@ bool xCompare_Sensor(Sensor_Type const *pxSensor1, Sensor_Type const *pxSensor2)
 {
     return (memcmp(pxSensor1, pxSensor2, sizeof(Sensor_Type)) == 0) ? true : false;
 }
+
 /**
  * @brief 比较两个结构体是否一致
  *

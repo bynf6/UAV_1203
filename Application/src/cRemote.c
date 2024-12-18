@@ -35,9 +35,9 @@ int xRC_Data_Anl(u16 uHz)
 				Q_Alt.Mode = NORMAL;
 		}
 
-		else if (Remote.AUX2 > 0)
-			// 右肩按下则进入轨迹跟踪，再按左肩返回正常模式
-			Q_Alt.Mode = TRACKING;
+		// else if (Remote.AUX2 > 0)
+		// 	// 右肩按下则进入轨迹跟踪，再按左肩返回正常模式
+		// 	Q_Alt.Mode = TRACKING;
 
 		// 地面状态，10s未启动则重新进入自锁
 		if (xGet_FLYState() == GROUND)
@@ -127,7 +127,6 @@ static void svRemote_Unlock(Machine *Status)
 		break;
 	}
 }
-
 
 /**
  * @brief 初始化遥控数据

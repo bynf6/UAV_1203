@@ -11,7 +11,7 @@ uint8_t SendBuff[SENDBUFF_SIZE];
 static SemaphoreHandle_t xUSART_Rx_Ready; // 串口接收信号量
 static SemaphoreHandle_t xUSART_Tx_Ready; // 串口传输信号量
 
-static void sv_USARTx_IT_NVIC_Config(void)
+static void svUSARTx_IT_NVIC_Config(void)
 {
 	NVIC_InitTypeDef NVIC_InitStructure;
 
@@ -24,7 +24,7 @@ static void sv_USARTx_IT_NVIC_Config(void)
 	NVIC_Init(&NVIC_InitStructure);
 }
 
-static void sv_USARTx_DMA_NVIC_Config(void)
+static void svUSARTx_DMA_NVIC_Config(void)
 {
 	NVIC_InitTypeDef NVIC_InitStructure;
 	// DMA1通道4 NVIC 配置
@@ -72,7 +72,7 @@ void vUSARTx_Init(void)
 	USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;					// 配置工作模式，收发一起
 	USART_Init(DEBUG_USARTx, &USART_InitStructure);									// 完成串口的初始化配置
 
-	sv_USARTx_IT_NVIC_Config();										// 串口中断优先级配置
+	svUSARTx_IT_NVIC_Config();										// 串口中断优先级配置
 	USART_ITConfig(DEBUG_USARTx, USART_IT_RXNE, ENABLE);			// 开启串口接收中断
 	USART_ClearFlag(DEBUG_USARTx, USART_FLAG_TC | USART_FLAG_RXNE); // 清除USART标志位
 	USART_Cmd(DEBUG_USARTx, ENABLE);								// 使能串口
@@ -107,8 +107,8 @@ void vUSARTx_DMA_Config(void)
 	// 不使能DMA通道,后续用到再使能
 	svDMA_CMD(DISABLE);
 
-	sv_USARTx_DMA_NVIC_Config();						   // 配置DMA的中断优先级
-	DMA_ITConfig(USART_TX_DMA_CHANNEL, DMA_IT_TC, ENABLE); // 开USART1 Tx DMA中断
+	svUSARTx_DMA_NVIC_Config();							   // 配置DMA的中断优先级
+	DMA_ITConfig(USART_TX_DMA_CHANNEL, DMA_IT_TC, ENABLE); // 开启DMA1 4通道传输完成中断
 }
 
 /**
@@ -175,7 +175,6 @@ void vUSARTx_DMA_Tx_Data(u8 *puBuffer, u16 uSize)
 	svUSARTx_DMA_CMD(ENABLE);						 // 使能串口DMA传输
 }
 
-
 /**
  * @brief 串口是否接收完成
  *
@@ -185,6 +184,7 @@ int xUSARTx_Rx_Status(void)
 {
 	return (xSemaphoreTake(xUSART_Rx_Ready, 0) == pdTRUE);
 }
+
 /**
  * @brief 串口中断服务函数，接收上位机传给无人机的数据并分析
  *

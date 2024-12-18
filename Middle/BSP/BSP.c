@@ -1,8 +1,14 @@
 #include "BSP.h"
 
+/**
+ * @brief 硬件驱动初始化
+ *
+ * @return true
+ * @return false
+ */
 bool xBPS_Init(void)
 {
-    // 系统相关
+    /* 系统相关 */
     {
         NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4); // 中断优先级分组设置
 
@@ -11,25 +17,24 @@ bool xBPS_Init(void)
         vCOUNTER_TIM_Init(); // 初始化定时器，1KHz计算代码运行时间
     }
 
-    /*总线初始化*/
+    /* 总线初始化 */
     vSoftI2C_Bus_Init();
     vUSARTx_Init();
-    PRINT_INFO("UAV Start Init\r\n");
+    PRINT_INFO("UAV start Init\n");
 
-    /*驱动初始化*/
+    /* 硬件驱动初始化 */
     Q_Alt.sensor.NRF24L01 = xNRF2_SPI_Init();      // 设置频率信道，则将NRF初始化为发送模式，信道50
     Q_Alt.sensor.MPU6050 = uMPU6050_Init();        // MPU6050初始化,用于读取小车三轴姿态、三轴角速度、三轴加速度信息
-                                                   // if (FLASH_SUCCESS == xFlash_Test())
     Q_Alt.sensor.QMC5883L = uQMC5883L_Init(false); // 磁力计初始化
     Q_Alt.sensor.SPL06 = uSPL06_Init();            // SPL06初始化,用于读取温度和高度
 
-    vMotor_Init();          // 电机PWM配置
-    vLED_Init();            // LED初始化
-    vVoltage_Driver_Init(); // 电量检测ADC初始化
-
     /* 外接模块 */
     // HC_SR04_Init(); // 超声波初始化
-    // Q_Alt.sensor.OpticFlow = xLC306_OF_Init(19200); // 配置光流串口并对其初始化
+    Q_Alt.sensor.OpticFlow = xLC306_Config_Init(); // 配置光流串口并对其初始化
+
+    vMotor_Init();          // 电机PWM配置
+    vVoltage_Driver_Init(); // 电量检测ADC初始化
+    vLED_Init();            // LED初始化
 
     if (!Q_Alt.sensor.MPU6050)
     {

@@ -308,7 +308,7 @@ void vLED_Task(void)
     {
         LED_flag = 0;
 
-        LED_ON();
+        LED_OFF();
         if (LED_cnt == 1)
             LED1_Toggle();
         else if (LED_cnt == 2)
@@ -326,7 +326,7 @@ void vLED_Task(void)
         if (LED_flag != 2 && LED_flag != 1 && LED_flag != 3)
         {
             LED_flag = 3;
-            LED_OFF();
+            LED_ON();
             LED_cnt = 0;
         }
     }

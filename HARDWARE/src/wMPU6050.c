@@ -45,7 +45,7 @@ uint8_t uMPU6050_Init(void)
 	}
 	else
 	{
-		printf("MPU6050 Init FAILED %#x\r\n", uData);
+		printf("MPU6050 Init FAILED %#x\r\n", uData>>1);
 		return 0;
 	}
 }

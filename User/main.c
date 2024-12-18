@@ -11,7 +11,7 @@
 static void CPU_Task(void *parameter);
 TaskHandle_t StartTask_Handler; // 任务句柄
 
-TaskHandle_t v200_Task_Handler, v100_Task_Handler, v50_Task_Handler, v25_Task_Handler, v10_Task_Handler, v1_Task_Handler, vRX_Task_Handler, vUWB_Handler, CPU; // 任务句柄
+TaskHandle_t vOF_Task_Handler, v200_Task_Handler, v100_Task_Handler, v50_Task_Handler, v25_Task_Handler, v10_Task_Handler, v1_Task_Handler, vRX_Task_Handler, vUWB_Handler, CPU; // 任务句柄
 
 void vStart_Task(void *pvParameters); // 任务函数
 
@@ -19,7 +19,6 @@ int main(void)
 {
 	// 硬件初始化
 	xSystem_Init();
-		
 
 	xTaskCreate((TaskFunction_t)vStart_Task,		 // 任务函数
 				(const char *)"vStart_Task",		 // 任务名称
@@ -35,18 +34,18 @@ int main(void)
 void vStart_Task(void *pvParameters)
 {
 
-	
 	taskENTER_CRITICAL(); // Enter the critical area //进入临界区
 
 	// Create the task //创建任务
 	xTaskCreate(vLoop_200Hz_Task, "vLoop_200Hz_Task", 128, NULL, 9, &v200_Task_Handler); // 获取六轴数据,互补滤波,高度融合,电机控制,模式控制
 	// xTaskCreate(vLoop_100Hz_Task, "vLoop_100Hz_Task", 128, NULL, 8, &v100_Task_Handler); //
-
-	// xTaskCreate(vLoop_50Hz_Task, "vLoop_50Hz_Task", 256, NULL, 3, &v50_Task_Handler); //
+	// xTaskCreate(vLoop_50Hz_Task, "vLoop_50Hz_Task", 256, NULL, 3, &v50_Task_Handler); // Debug Func
 	xTaskCreate(vLoop_25Hz_Task, "vLoop_25Hz_Task", 128, NULL, 3, &v25_Task_Handler); // 与上位机交互通信
 	xTaskCreate(vLoop_10Hz_Task, "vLoop_10Hz_Task", 128, NULL, 5, &v10_Task_Handler); // 指示灯
-	xTaskCreate(vRemote_Anl_Task, "vRemote_Task", 128, NULL, 8, &vRX_Task_Handler);	  // 遥控器接收与解析
-	xTaskCreate(vLoop_1Hz_Task, "vLoop_1Hz_Task", 128, NULL, 7, &v1_Task_Handler); // 检测电压，失控保护
+	xTaskCreate(vLoop_1Hz_Task, "vLoop_1Hz_Task", 128, NULL, 7, &v1_Task_Handler);	  // 检测电压，失控保护
+
+	xTaskCreate(vRemote_Anl_Task, "vRemote_Task", 128, NULL, 8, &vRX_Task_Handler); // 遥控器接收与解析
+	xTaskCreate(vOF_Task, "vOF_Task", 256, NULL, 6, &vOF_Task_Handler);				// 光流数据解算
 
 	// xTaskCreate(vRx_Task, "vRx_Task", 80, NULL, 4, &vRX_Task_Handler); // 集群通讯
 	// xTaskCreate(CPU_Task, "CPU_Task", 512, NULL, 10, &CPU);			  // 检验系统使用率
@@ -54,7 +53,9 @@ void vStart_Task(void *pvParameters)
 #ifdef UWB_FLAG
 	xTaskCreate(vUWB_test, "vUWB_Task", 256, NULL, 6, &vUWB_Handler); // UWB定位
 #endif
+
 	printf("\r\n last FreeHeap = %d\r\n", xPortGetFreeHeapSize());
+
 	vTaskDelete(StartTask_Handler); // 删除开始任务
 	taskEXIT_CRITICAL();			// 退出临界区
 }

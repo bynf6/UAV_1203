@@ -17,37 +17,36 @@
 void vLED_Init(void)
 {
 	GPIO_InitTypeDef GPIO_LED_Init;
-
+	RCC_APB2PeriphClockCmd(G_TIM_CH1_LED_GPIO_CLK | RCC_APB2Periph_AFIO, ENABLE);
+	RCC_APB2PeriphClockCmd(G_TIM_CH2_LED_GPIO_CLK, ENABLE);
+	RCC_APB2PeriphClockCmd(G_TIM_CH3_LED_GPIO_CLK, ENABLE);
+	RCC_APB2PeriphClockCmd(G_TIM_CH4_LED_GPIO_CLK, ENABLE);
+	GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE);
 	// 配置GPIO端口
 	//  PWM通道1LED GPIO 初始化
-	RCC_APB2PeriphClockCmd(G_TIM_CH1_LED_GPIO_CLK, ENABLE);
 	GPIO_LED_Init.GPIO_Mode = GPIO_Mode_Out_PP;
 	GPIO_LED_Init.GPIO_Pin = G_TIM_CH1_LED_PIN;
 	GPIO_LED_Init.GPIO_Speed = GPIO_Speed_2MHz;
 	GPIO_Init(G_TIM_CH1_LED_PORT, &GPIO_LED_Init);
 
 	// PWM通道2LED GPIO 初始化
-	RCC_APB2PeriphClockCmd(G_TIM_CH2_LED_GPIO_CLK, ENABLE);
 	GPIO_LED_Init.GPIO_Mode = GPIO_Mode_Out_PP;
 	GPIO_LED_Init.GPIO_Pin = G_TIM_CH2_LED_PIN;
 	GPIO_LED_Init.GPIO_Speed = GPIO_Speed_2MHz;
 	GPIO_Init(G_TIM_CH2_LED_PORT, &GPIO_LED_Init);
 
 	// PWM通道3LED GPIO 初始化
-	RCC_APB2PeriphClockCmd(G_TIM_CH3_LED_GPIO_CLK, ENABLE);
 	GPIO_LED_Init.GPIO_Mode = GPIO_Mode_Out_PP;
 	GPIO_LED_Init.GPIO_Pin = G_TIM_CH3_LED_PIN;
 	GPIO_LED_Init.GPIO_Speed = GPIO_Speed_2MHz;
 	GPIO_Init(G_TIM_CH3_LED_PORT, &GPIO_LED_Init);
 
 	// PWM通道4LED GPIO 初始化
-	RCC_APB2PeriphClockCmd(G_TIM_CH4_LED_GPIO_CLK, ENABLE);
 	GPIO_LED_Init.GPIO_Mode = GPIO_Mode_Out_PP;
 	GPIO_LED_Init.GPIO_Pin = G_TIM_CH4_LED_PIN;
 	GPIO_LED_Init.GPIO_Speed = GPIO_Speed_2MHz;
 	GPIO_Init(G_TIM_CH4_LED_PORT, &GPIO_LED_Init);
 
-	GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE);
 	// 熄灭指示灯
 	LED_OFF();
 }
