@@ -11,14 +11,14 @@ Path_Planner Track_path;
  * 根据起始点和终点的pos(X,Y) Vel(X,Y)，起始时间和终止时间，生成一条轨迹
  *
  * @param fPosX 终点位置x
- * @param fPosY 终点位置y
+ * @param fPosY 终点位置yz
  * @param fTime 时间
  * @param fYaw 偏航角
  * @param fVel 线速度
  */
 void vCreate_Path(float fPosX, float fPosY, float fTime)
 {
-    float fUAV_Vel[3] = {10, 0, 0};
+    float fUAV_Vel[3] = {0, 0, 0};
     float fGround_Vel[3] = {0};
     // 速度初值确保路径从无人机的前向生成
     vBodyToWorld(fEBDCM, &fUAV_Vel[0], &fGround_Vel[0]);
@@ -42,10 +42,19 @@ void vCreate_Path(float fPosX, float fPosY, float fTime)
         .fTime = fTime,
 
     };
-    vShow_Path_Point(xStart_Point);
-    vShow_Path_Point(xEnd_Point);
+    // PRINT_INFO("Start ");
+    // vShow_Path_Point(xStart_Point);
+    // PRINT_INFO("End ");
+    // vShow_Path_Point(xEnd_Point);
 
+    Track_path.Point_num = 100;
     vCalculatePath_3polynomial(xStart_Point, xEnd_Point, &Track_path.fPath[0]);
+    // 获取轨迹的path_num个离散点数据
+    // for (int i = 0; i < path_num; i++)
+    // {
+    //     printf("(%4.2f,%4.2f)\n", Track_path.fPath[i].x, Track_path.fPath[i].y);
+    // }
+    // vShow_HeapSize();
 }
 
 /**
@@ -60,7 +69,6 @@ void vCalculatePath_3polynomial(_Path_point xStart_point, _Path_point xEnd_point
     taskENTER_CRITICAL(); // Enter the critical area //进入临界区
 
     // 使用0.6Kb
-
     int degree = 3; // 多项式维度
     // 状态矩阵，X多项式系数矩阵，Y多项式系数矩阵
     Mat P_status, X_coefficients, Y_coefficients;
@@ -123,8 +131,8 @@ void vCalculatePath_3polynomial(_Path_point xStart_point, _Path_point xEnd_point
         float dt_1 = i * (xEnd_point.fTime - xStart_point.fTime) / (float)path_num;
         float dt_2 = dt_1 * dt_1;
         float dt_3 = dt_2 * dt_1;
-        pxPath_Points[i].x = dt_3 * X_coefficients.element[0][0] + dt_2 * X_coefficients.element[1][0] + dt_1 * X_coefficients.element[2][0] + 1 * X_coefficients.element[3][0];
-        pxPath_Points[i].y = dt_3 * Y_coefficients.element[0][0] + dt_2 * Y_coefficients.element[1][0] + dt_1 * Y_coefficients.element[2][0] + 1 * Y_coefficients.element[3][0];
+        pxPath_Points[i - 1].x = dt_3 * X_coefficients.element[0][0] + dt_2 * X_coefficients.element[1][0] + dt_1 * X_coefficients.element[2][0] + 1 * X_coefficients.element[3][0];
+        pxPath_Points[i - 1].y = dt_3 * Y_coefficients.element[0][0] + dt_2 * Y_coefficients.element[1][0] + dt_1 * Y_coefficients.element[2][0] + 1 * Y_coefficients.element[3][0];
     }
     // vShow_HeapSize();
 
@@ -146,7 +154,7 @@ void vCalculatePath_3polynomial(_Path_point xStart_point, _Path_point xEnd_point
  *******************************************************************/
 void vShow_Path_Point(_Path_point point)
 {
-    printf("pos:(%4.2f,%4.2f)  time:%4.2f  vel:(%4.2f,%4.2f)\n", point.fPos[0], point.fPos[1], point.fTime, point.fVel[0], point.fVel[1]);
+    PRINT_INFO("pos:(%4.2f,%4.2f)  time:%4.2f  vel:(%4.2f,%4.2f)\n", point.fPos[0], point.fPos[1], point.fTime, point.fVel[0], point.fVel[1]);
 }
 
 /**
@@ -196,14 +204,12 @@ void vOF_Track(void)
     // 左肩两次按键
     if (Q_Alt.Mode == TRACKING)
     {
-        vPath_Loop();
+        vPath_Loop2();
     }
     else
         Track_path.Cnt = 0;
 }
 
-#define Pos_dis 100
-#define Timeout 2000
 /**
  * @brief 定义一条跟踪路径
  *
@@ -231,7 +237,7 @@ void vPath_Loop(void)
     // 记录当前时间
     case 0:
         // 写入路径
-        vLoad_Path();
+        // vLoad_Path();
         Track_path.Cnt++, Track_path.Time = uGetSysTickCnt();
         break;
 
@@ -289,6 +295,128 @@ void vPath_Loop(void)
 }
 
 /**
+ * @brief 路径跟踪和起飞流程，通过其他函数修改轨迹跟踪的位置，在此处实现(需要debug)
+ *
+ */
+uint8_t testi = 0;
+void vPath_Loop2(void)
+{
+    static int Pos_num = 4;
+    static int i = 0;
+    {
+        switch (Track_path.Cnt)
+        {
+        // 记录当前时间
+        case 0:
+        {
+            // 创建路径
+            switch (i)
+            {
+            case 0:
+                vCreate_Path(xGet_Pos(X) + Pos_dis, xGet_Pos(Y), 10);
+                break;
+
+            case 1:
+                vCreate_Path(xGet_Pos(X), xGet_Pos(Y) + Pos_dis, 10);
+                break;
+
+            case 2:
+                vCreate_Path(xGet_Pos(X) - Pos_dis, xGet_Pos(Y), 10);
+                break;
+
+            case 3:
+                vCreate_Path(xGet_Pos(X), xGet_Pos(Y) - Pos_dis, 10);
+                break;
+
+            default:
+                Track_path.Point_num = 0;
+                break;
+            }
+        }
+
+            Track_path.Cnt++, Track_path.Time = uGetSysTickCnt();
+            break;
+
+        case 1:
+            // 3s后进入起飞模式，定高飞行
+            if (xTimeOut(Track_path.Time, Timeout))
+            {
+                if (Ctrl_Alt.Fly_State != FLYING)
+                    Ctrl_Alt.Fly_State = TAKE_OFF;    // 起飞状态
+                vSet_PosXY(xGet_Pos(X), xGet_Pos(Y)); // 原地定点起飞
+                Track_path.Cnt++, Track_path.Time = uGetSysTickCnt();
+            }
+
+            break;
+
+        case 2:
+        
+            // 若进入飞行模式且定高,纯路径跟踪
+            if (Ctrl_Alt.Fly_State == FLYING)
+            {
+                // 先稳定3秒
+                if (xTimeOut(Track_path.Time, Timeout))
+                {
+                    // 路径跟踪
+                    if (xPath_Track())
+                    {
+                        Track_path.Cnt++, Track_path.Time = uGetSysTickCnt();
+                    }
+                }
+            }
+            break;
+
+        case 3: // 到达终点后停顿3s
+            if (xTimeOut(Track_path.Time, Timeout))
+            {
+                i++;
+                if (i < Pos_num)
+                    Track_path.Cnt = 0;
+                // 若所有点都经过，则降落
+                else
+                    Track_path.Cnt++;
+                Track_path.Time = uGetSysTickCnt();
+            }
+            break;
+        case 4:
+            i = 0;
+            // 降落
+            Ctrl_Alt.Fly_State = LANDING;
+            if (Q_Alt.Mode == LOCK)
+                Track_path.Cnt++;
+            break;
+        default:
+            testi = 0;
+            Track_path.Cnt = 0;
+            Track_path.Time = uGetSysTickCnt();
+            break;
+        }
+    }
+}
+
+/**
+ * @brief 遍历所有的路径点，直到终点
+ *
+ * @return true
+ * @return false
+ */
+bool xPath_Track(void)
+{
+    if (testi < Track_path.Point_num)
+    {
+        vSet_PosXY(Track_path.fPath[testi].x, Track_path.fPath[testi].y);
+        if (xIs_Arrived())
+            testi++;
+
+        return false;
+    }
+    else
+    {
+        testi = 0;
+        return true;
+    }
+}
+/**
  * @brief 查询无人机是否到达目标位置
  *
  * @return true 已到达
@@ -296,14 +424,14 @@ void vPath_Loop(void)
  */
 bool xIs_Arrived(void)
 {
-    if ((sqrt(xPosX_Pid.fErr) * (xPosX_Pid.fErr) + (xPosY_Pid.fErr) * (xPosY_Pid.fErr)) < 30.f)
+    if (sqrt((xPosX_Pid.fErr * xPosX_Pid.fErr) + (xPosY_Pid.fErr * xPosY_Pid.fErr)) < 50.f)
         return true;
     else
         return false;
 }
 
 /**
- * @brief 检测是否超时
+ * @brief 检测时间是否超时
  *
  * @param uCurrentTime 检测的时间
  * @param uTime_out 超时时间

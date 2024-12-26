@@ -15,14 +15,15 @@ __PosCtrl__ Ctrl_Alt;
 void vMode_Controller(void)
 {
 	// 高度控制状态机
-	svFly_State_Mode();
+	if (Q_Alt.Mode != LOCK)
+		svFly_State_Mode();
 	// 当前无人机状态判断
 	switch (Q_Alt.Mode)
 	{
 
 	// 遥控器定高定点模式
 	case HEIGHT:
-		svSet_Pos_Ctl(false);
+		svSet_Pos_Ctl(true);
 		svPos_Controller();
 		break;
 
@@ -57,7 +58,7 @@ static void svPos_Controller(void)
 }
 
 /**
- * @brief 无人机起飞状态控制，只控制Z轴
+ * @brief 无人机起飞状态控制，只控制Z轴高度
  *
  */
 static void svFly_State_Mode(void)
@@ -67,38 +68,36 @@ static void svFly_State_Mode(void)
 	{
 	// 地面状态
 	case GROUND:
-		svSet_Height(0);
+		Ctrl_Alt.fEx_Pos[Z] = 0;
+		Ctrl_Alt.fClick_Height = 100;											  // 设置一键起飞高度
+		Ctrl_Alt.fStay_Pos[X] = xGet_Pos(X), Ctrl_Alt.fStay_Pos[Y] = xGet_Pos(Y); // 记录地面位置
 		// 若左肩按下，一键起飞
 		if (Remote.AUX1)
 		{
-			// 记录当前点位
-			Ctrl_Alt.fStay_Pos[X] = xGet_Pos(X), Ctrl_Alt.fStay_Pos[Y] = xGet_Pos(Y);
-			// 设置一键起飞高度
-			Ctrl_Alt.fClick_Height = Remote.fPosZ;
 			Ctrl_Alt.Fly_State = TAKE_OFF;
-			svSet_Height(Remote.fPosZ);
 			Remote.AUX1 = 0;
 		}
 		break;
 
-	// 起飞状态下，速度环驱动无人机达到指定高度，进入定高模式
+	// 起飞状态
 	case TAKE_OFF:
-		svSet_Height(xGet_Pos(Z) + 20);
+		// 目标高度总是比当前高度高，位置环控制抬升
 		svSet_Height_Ctl(true);
-		// 若到达指定高度，进入飞行模式,从速度环衔接到位置环
-		if (xGet_Pos(Z) > Ctrl_Alt.fClick_Height - 50)
+		Ctrl_Alt.fEx_Pos[Z] = xGet_Pos(Z) + 20;
+		// 若到达指定高度，进入飞行模式
+		if (xGet_Pos(Z) > Ctrl_Alt.fClick_Height - 20)
 			Ctrl_Alt.Fly_State = FLYING;
 
 		break;
 
 	// 飞行状态下，无人机进入定高模式
 	case FLYING:
+		// 高度环控制无人机在100~150cm区间
+		// 设置期望飞行高度
+		Ctrl_Alt.fEx_Pos[Z] = Remote.fPosZ;
 		// 若高度大于170cm,限高
 		if (xGet_Pos(Z) > Remote_Limit_Height)
 			Ctrl_Alt.Fly_State = LANDING;
-		// 高度环控制无人机在100~150cm区间
-		else
-			svSet_Height(Remote.fPosZ);
 
 		// 若再次按下左肩按键，进入降落模式
 		if (Remote.AUX1)
@@ -111,7 +110,7 @@ static void svFly_State_Mode(void)
 	// 降落状态
 	case LANDING:
 		svSet_Height_Ctl(true);
-		svSet_Height(xGet_Pos(Z) - 30);
+		Ctrl_Alt.fEx_Pos[Z] = xGet_Pos(Z) - 30;
 		// 降落时,碰撞地面,加速度大于0代表落地,进入自锁模式(近地效应气压计值会突增)
 		if ((fabs(xGet_Acc(Z)) > 300.0f && xGet_Pos(Z) < 30) || fabs(xGet_Acc(Z)) > 550.0f)
 			vUAV_Lock();
@@ -121,6 +120,8 @@ static void svFly_State_Mode(void)
 		vUAV_Lock();
 		break;
 	}
+	// 设置当前期望高度
+	svSet_Height(Ctrl_Alt.fEx_Pos[Z]);
 }
 
 /**
@@ -215,6 +216,7 @@ void vUAV_Lock(void)
 {
 	Q_Alt.Mode = LOCK;
 	Ctrl_Alt.Fly_State = GROUND;
+	Track_path.Cnt = 5;
 }
 /**
  * @brief 查询无人机是否准备飞行

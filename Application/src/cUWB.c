@@ -11,9 +11,8 @@ void vUWB_test(void *pvParameters)
     {
 
         t0 = time;
-        if (xUWB_Status()) // 等待接收UWB数据45ms
+        if (xUWB_Status()) // 等待接收UWB数据50ms
         {
-
             UWB_EKF.uTof_t1 = time - t0;
             t0 = time;
 
@@ -22,8 +21,13 @@ void vUWB_test(void *pvParameters)
 
             vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
             UWB_EKF.uTof_t2 = time - t0;
+            UWB_EKF.cnt++;
         }
-        // printf("%d\n", UWB_EKF.uTof_t2);
+
+        if (xGet_Pos(X) >= 1e5 || xGet_Pos(Y) >= 1e5 || xGet_Pos(Z) >= 1e5 || xGet_Vel(X) >= 1e5 || xGet_Vel(Y) >= 1e5 || xGet_Vel(Z) >= 1e5)
+        {
+            MatZeros(&UWB_EKF.Xplus);
+        }
         vTaskDelayUntil(&uLastWakeTime, F2T(RATE_10_HZ));
     }
 }
@@ -129,25 +133,26 @@ int xUWB_UART_Decode(void)
     return 0;
 }
 
-/**************************************************************************
- * xUWB_UART_Decode
- * 解码UWB数据流，获取测距信息，并通过线性拟合补偿原始数据
- * 一次只解码一个UWB数据，需要解码4次才能实现一次定位
- **************************************************************************/
-int xUWB_Decode(u8 *pxBuf)
+/**
+ * @brief  解码UWB数据流，获取测距信息，并通过线性拟合补偿原始数据
+ * 一次只解码一个UWB数据，需要解码4次才能实现一次定位（需要debug）
+ *
+ * @param pxBuf 数据地址
+ * @return false
+ */
+bool xUWB_Decode(u8 *pxBuf)
 {
     if (pxBuf[0] != 'm' && pxBuf[1] != 'c')
-        return 0;
+        return false;
     UWB_Rx.uMask = pxBuf[3] << 8 | pxBuf[4];
-    
+
     int base = 6;
 
     for (int i = 0; i < 4; i++)
     {
-        UWB_Rx.uRange[i] = 0;
-        for (int j = 0; j < 8; j++)
-            UWB_Rx.uRange[i] |= pxBuf[i * 9 + j + base] << (8 * (7 - j));
+        UWB_Rx.uRange[i] = strtol((char *)&pxBuf[base + i * 9], NULL, 16);
+        UWB_EKF.fData[i] = UWB_Rx.uRange[i] * 0.001f;
     }
 
-    return 1;
+    return true;
 }

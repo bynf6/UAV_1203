@@ -122,7 +122,7 @@ static void svDMA_CMD(FunctionalState NewState)
 }
 
 /**
- * @brief 是否使能串口DMA传输
+ * @brief 是否使能串口DMA传输,发送功能
  *
  * @param NewState ENABLE使能，DISABLE不使能
  */
@@ -196,10 +196,11 @@ void DEBUG_USART_IRQHandler(void)
 	if (USART_GetITStatus(DEBUG_USARTx, USART_IT_RXNE) != RESET)
 	{
 		uData = USART_ReceiveData(DEBUG_USARTx);
-		if (xUSARTx_Rx_Check(uData))
+		USART_ClearITPendingBit(DEBUG_USARTx, USART_IT_RXNE);
+		
+		if (xUSARTx_Rx_Check_IRQ(uData))
 			xSemaphoreGiveFromISR(xUSART_Rx_Ready, &pxHigherPriorityTaskWoken);
 
-		USART_ClearITPendingBit(DEBUG_USARTx, USART_IT_RXNE);
 		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken); // 触发上下文切换
 	}
 }

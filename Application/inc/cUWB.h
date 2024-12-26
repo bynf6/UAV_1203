@@ -24,7 +24,7 @@ typedef struct
     Mat Xminus, Pminus, Est_Y, H, Kk;    // 滤波过程矩阵
     Mat A, Q, R, B;                      // 状态转移矩阵A,过程噪声矩阵Q,测量噪声矩阵R,输入矩阵
     int State_Dims, Data_Dims, Pos_Dims; // 状态转移矩阵维度，数据维度，坐标维度
-
+    int cnt;
 } UWB_EKF_State;
 
 extern UWB_EKF_State UWB_EKF;
@@ -41,5 +41,5 @@ void vUWB_test(void *pvParameters);
  * 一次只解码一个UWB数据，需要解码4次才能实现一次定位
  **************************************************************************/
 int xUWB_UART_Decode(void);
-int xUWB_Decode(u8 *pxBuf);
+bool xUWB_Decode(u8 *pxBuf);
 #endif /* __CUWB_H__*/

@@ -10,7 +10,7 @@ Power_Ctl_Struct Power_Ctl;
 
 void vInit_Power_Param(void)
 {
-	Power_Ctl.uBase_Thrust = MOTOR_PWM_MIN + 570;
+	Power_Ctl.uBase_Thrust = MOTOR_PWM_MIN + 500;
 }
 
 /**

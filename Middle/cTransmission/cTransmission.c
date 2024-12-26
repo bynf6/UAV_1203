@@ -46,7 +46,7 @@ u8 *pxANO_Rx_Frame(void)
  * @return true 校验成功
  * @return false 校验失败
  */
-bool xUSARTx_Rx_Check(u8 uData)
+bool xUSARTx_Rx_Check_IRQ(u8 uData)
 {
     if (sxANO_Rx_State.uSta == 0 && uData == FHead[0]) // 帧头1
     {

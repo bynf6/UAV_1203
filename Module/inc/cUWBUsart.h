@@ -77,4 +77,5 @@ static void svNVIC_Config(void);
 static void svUSARTx_DMA_Config(void);
 static void svDMA_CMD(FunctionalState NewState);
 static void svUWB_DMA_CMD(FunctionalState NewState);
+static void svDMA_DataPack_IRQ(void);
 #endif /* __CUWBUSART_H__ */

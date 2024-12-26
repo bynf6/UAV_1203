@@ -7,8 +7,7 @@
 #include "wEstimation.h"
 
 __Est__ EstData = {
-    .fDt = 1.0f / 200.f}; // 世界坐标系下位置估计
-
+    .fDt = 1.0f / 200.f};    // 世界坐标系下位置估计
 #define TIME_CONTANST_Z 2.0f // 可调
 #define K_ACC_Z (5.0f / (TIME_CONTANST_Z * TIME_CONTANST_Z * TIME_CONTANST_Z))
 #define K_VEL_Z (3.0f / (TIME_CONTANST_Z * TIME_CONTANST_Z))
@@ -72,10 +71,25 @@ void vEstimation_Task(void)
     vBut_LPF_First(&EstData.Est_Acc[1], 0.1, 1, &EstData.Dead_Acc[1]);
     vBut_LPF_First(&EstData.Est_Acc[2], 0.1, 1, &EstData.Dead_Acc[2]);
 
+#ifdef UWB_FLAG
+
+    vPV_Dynamics(&UWB_EKF.Xplus.element[0][0], &UWB_EKF.Xplus.element[3][0], 1.0f / RATE_200_HZ, EstData.Dead_Acc[0]);
+    vPV_Dynamics(&UWB_EKF.Xplus.element[1][0], &UWB_EKF.Xplus.element[4][0], 1.0f / RATE_200_HZ, EstData.Dead_Acc[1]);
+    vPV_Dynamics(&UWB_EKF.Xplus.element[2][0], &UWB_EKF.Xplus.element[5][0], 1.0f / RATE_200_HZ, EstData.Dead_Acc[2]);
+
+    EstData.Est_Pos[0] = UWB_EKF.Xplus.element[0][0];
+    EstData.Est_Pos[1] = UWB_EKF.Xplus.element[1][0];
+    EstData.Est_Pos[2] = UWB_EKF.Xplus.element[2][0];
+    EstData.Est_Vel[0] = UWB_EKF.Xplus.element[3][0];
+    EstData.Est_Vel[1] = UWB_EKF.Xplus.element[4][0];
+    EstData.Est_Vel[2] = UWB_EKF.Xplus.element[5][0];
+#else
     // 气压计融合的高度
     EstData.Est_Vel[2] = SPL06.fSPL_Vel_Fus;
     EstData.Est_Pos[2] = SPL06.fSPL_Pos_Fus;
+#endif
 }
+
 
 /**************************************************************************
  * xGet_Pos

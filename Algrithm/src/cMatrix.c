@@ -80,7 +80,7 @@ Mat *MatCreate(Mat *mat, int row, int col)
     mat->element = (float **)pvPortMalloc(row * sizeof(float *));
     if (mat->element == NULL)
     {
-        printf("mat create fail!\n");
+        printf("mat create fail empty!\n");
         return NULL;
     }
     for (i = 0; i < row; i++)
@@ -90,6 +90,7 @@ Mat *MatCreate(Mat *mat, int row, int col)
         {
             int j;
             printf("mat create fail!\n");
+            vShow_HeapSize();
             for (j = 0; j < i; j++)
                 free(mat->element[j]);
             free(mat->element);
@@ -371,7 +372,7 @@ Mat *MatMul(Mat *src1, Mat *src2, Mat *dst)
                 temp += src1->element[row][i] * src2->element[i][col];
             }
             dst->element[row][col] = temp;
-                }
+        }
     }
 
     return dst;
@@ -565,7 +566,6 @@ void MatCopy(Mat *src, Mat *dst)
         return;
     }
 #endif
-    printf("err check, unmathed matrix for MatCopy\n");
     for (row = 0; row < src->row; row++)
     {
         for (col = 0; col < src->col; col++)

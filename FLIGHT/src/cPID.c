@@ -81,11 +81,12 @@ void vAttitude_PID_Ctl(void)
  */
 void vGet_Attitude(float *fR, float *fP, float *fY)
 {
-	// 无头模式
-	if (Q_Alt.Mode == NORMAL)
+	// UWB定位下采用无头模式EstData.fFly_Yaw
+	if (true)
 	{
 		// 世界坐标系下的XY位置偏差分解到无人机Roll、Pitch轴
-		float yawRad = (Q_Alt.fEu[2] - Q_Alt.fEu_init[2]) * ATR;
+		float yawRad = (Q_Alt.fEu[2] - EstData.fFly_Yaw) * ATR;
+		yawRad = (yawRad) <= (-180) ? (yawRad + 360) : ((yawRad) >= (+180) ? (yawRad - 360) : (yawRad));
 		float cosYaw = cosf(yawRad);
 		float sinYaw = sinf(yawRad);
 		*fR = (sinYaw * Q_Ppid.fRef + cosYaw * Q_Rpid.fRef);
@@ -99,7 +100,6 @@ void vGet_Attitude(float *fR, float *fP, float *fY)
 	}
 	// 偏航角速度
 	*fY = Q_Ypid.fRef;
-	// printf("%4.2f %4.2f %4.2f \r\n", Q_Rpid.fRef, Q_Ppid.fRef = 0.9 * Q_Ppid.fRef, Q_Ypid.fRef);
 }
 
 /**************************************************************************
@@ -117,7 +117,7 @@ void vSet_Attitude(float fRoll, float fPitch, float fYaw)
  * ResetAllPID
  * 重置所有pid的数据
  **************************************************************************/
-void ResetAllPID(void)
+void vResetAllPID(void)
 {
 	// 重置参数
 	vPid_Reset(&Q_Rpid);
@@ -159,21 +159,21 @@ void vPid_Reset(CTRL_PID_P *pid)
  * Set_PID_Param
  * 设置所有pid的数据
  **************************************************************************/
-void Set_PID_Param(void)
+void vSet_PID_Param(void)
 {
 	// 重置所有PID参数
-	ResetAllPID();
+	vResetAllPID();
 
 	/*-------------------------姿态环串级PID参数--------------------------------*/
 	// Roll角度环P
-	Q_Rpid.fKp = 6.8f;
+	Q_Rpid.fKp = 4.8f; // 6.8
 	Q_Rpid.fKi = 0.6f;
 	Q_Rpid.fKd = 0.0f;
 	Q_Rpid.fDt = 1.0f / (float)RATE_200_HZ;
 	Q_Rpid.fInt_Lim = xInt_Limit;
 
 	// Pit角度环P
-	Q_Ppid.fKp = 6.8f;
+	Q_Ppid.fKp = 4.8f;
 	Q_Ppid.fKi = 0.6f;
 	Q_Ppid.fKd = 0.0f;
 	Q_Ppid.fDt = 1.0f / (float)RATE_200_HZ;
@@ -187,15 +187,15 @@ void Set_PID_Param(void)
 	Q_Ypid.fInt_Lim = xInt_Limit;
 
 	// Roll速度环PID
-	Q_GRpid.fKp = 1.08f;
+	Q_GRpid.fKp = 1.08f; // 1.08
 	Q_GRpid.fKi = 0.02f;
-	Q_GRpid.fKd = 0.06f;
+	Q_GRpid.fKd = 0.06f; // 0.04
 	Q_GRpid.fDt = 1.0f / (float)RATE_200_HZ;
 	Q_GRpid.fInt_Lim = xInt_Limit;
 
 	// Pitch速度环PID
 	Q_GPpid.fKp = 1.08f;
-	Q_GPpid.fKi = 0.020f;
+	Q_GPpid.fKi = 0.02f;
 	Q_GPpid.fKd = 0.06f;
 	Q_GPpid.fDt = 1.0f / (float)RATE_200_HZ;
 	Q_GPpid.fInt_Lim = xInt_Limit;
@@ -209,45 +209,45 @@ void Set_PID_Param(void)
 
 	/*-------------------------XY轴定点PID参数--------------------------------*/
 	// X轴位置环PI
-	xPosX_Pid.fKp = 1.38f; // 0.03
-	xPosX_Pid.fKi = 0.05f;
+	xPosX_Pid.fKp = 0.88f; // 0.03
+	xPosX_Pid.fKi = 0.02f;
 	xPosX_Pid.fKd = 0.0f; // 0.005
 	xPosX_Pid.fDt = 1.02f / (float)RATE_200_HZ;
 	xPosX_Pid.fInt_Lim = xInt_Limit;
 
 	// Y轴位置环PI
-	xPosY_Pid.fKp = 1.38f;
-	xPosY_Pid.fKi = 0.05f;
+	xPosY_Pid.fKp = 0.88f;
+	xPosY_Pid.fKi = 0.02f;
 	xPosY_Pid.fKd = 0.0f;
 	xPosY_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xPosY_Pid.fInt_Lim = xInt_Limit;
 
 	// X轴速度环PD
-	xVelX_Pid.fKp = 0.05f; // 4.6
+	xVelX_Pid.fKp = 0.06f; // 4.6
 	xVelX_Pid.fKi = 0.00f;
-	xVelX_Pid.fKd = 0.008f; // 0.2
+	xVelX_Pid.fKd = 0.003f; // 0.2
 	xVelX_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelX_Pid.fInt_Lim = xInt_Limit;
 
 	// Y轴速度环PD
-	xVelY_Pid.fKp = 0.05f; // 4.6
+	xVelY_Pid.fKp = 0.06f; // 4.6
 	xVelY_Pid.fKi = 0.00f;
-	xVelY_Pid.fKd = 0.008f; // 0.2
+	xVelY_Pid.fKd = 0.003f; // 0.2
 	xVelY_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelY_Pid.fInt_Lim = xInt_Limit;
 
 	/*-------------------------Z轴定高PID参数--------------------------------*/
 	// Z轴位置环PD
-	xPosZ_Pid.fKp = 1.43f;
-	xPosZ_Pid.fKi = 0.25f;
+	xPosZ_Pid.fKp = 1.33f;
+	xPosZ_Pid.fKi = 0.14f;
 	xPosZ_Pid.fKd = 0.0f;
 	xPosZ_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xPosZ_Pid.fInt_Lim = xInt_Limit;
 
 	// Z轴速度环PID
-	xVelZ_Pid.fKp = 2.32f;
-	xVelZ_Pid.fKi = 0.15f;
-	xVelZ_Pid.fKd = 0.09f;
+	xVelZ_Pid.fKp = 1.02f;
+	xVelZ_Pid.fKi = 0.07f;
+	xVelZ_Pid.fKd = 0.013f;
 	xVelZ_Pid.fDt = 1.0f / (float)RATE_200_HZ;
 	xVelZ_Pid.fInt_Lim = xInt_Limit;
 }

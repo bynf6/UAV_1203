@@ -16,7 +16,7 @@ typedef struct
 } Receive_State;
 
 u8 *pxANO_Rx_Frame(void);
-bool xUSARTx_Rx_Check(u8 uData);
+bool xUSARTx_Rx_Check_IRQ(u8 uData);
 static void svANO_Rx_ACK(u8 uHead, u8 uSum);
 static bool sxANO_Sum_Check(u8 *uBuf, u8 uNum, u8 *uSum);
 

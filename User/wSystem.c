@@ -42,13 +42,12 @@ int xSystem_Init(void)
 	vUWB_Init();				  // UWB串口初始化
 	vEKF_Init(4, 3, 1.0f / 10.f); // EKF滤波矩阵初始化
 #endif
-
 	/*参数初始化*/
 	vALT_Init();		// 姿态解算低通滤波器初始化
-	Set_PID_Param();	// PID参数设置
+	vSet_PID_Param();	// PID参数设置
 	svUAV_Param_Init(); // 结构体初始化
 
-	vFlash_Test();
+	// vFlash_Test(); //Flash读写test
 
 	// 测试电机和LED灯，从电机1到电机4
 	vM_test();
@@ -68,8 +67,8 @@ void vLoop_200Hz_Task(void *parameter)
 		vGetSensorData(); // MPU6050获取9轴数据,计算欧拉角,四元数
 
 		/*-------------气压计高度融合----------------------*/
-		vEstimation_Task(); // 位置估计，UWB和IMU位置融合
 		vSPL06_Fus(RATE_200_HZ);
+		vEstimation_Task(); // 位置估计，UWB和IMU位置融合
 
 		/*--------------模式控制器----------------------*/
 		vMode_Controller();
@@ -92,7 +91,7 @@ void vLoop_200Hz_Task(void *parameter)
 			// 初始起飞偏航角，当前机头朝向为正方向
 			Q_Alt.fEu_init[0] = Q_Alt.fEu[0];
 			Q_Alt.fEu_init[1] = Q_Alt.fEu[1];
-			Q_Alt.fEu_init[2] = Q_Alt.fEu[2];
+			EstData.fFly_Yaw = Q_Alt.fEu_init[2] = Q_Alt.fEu[2];
 		}
 		// 电机控制输出PWM
 		vMotor_Power();
@@ -109,8 +108,9 @@ void vLoop_50Hz_Task(void *parameter)
 	while (1)
 	{
 		// vTest();//轨迹规划debug
+		// vPath_Loop2();
 		// dis = fRead_SR04_Dis(); //超声波读取数据
-
+		vOF_Track();
 		// 此任务以50Hz的频率运行
 		vTaskDelayUntil(&uLastWakeTime, F2T(RATE_50_HZ));
 	}
@@ -153,14 +153,15 @@ void vLoop_1Hz_Task(void *parameter)
 	while (1)
 	{
 		// 初始化气压计,气压计存在温漂
-		// vReset_SPL06();
+		vReset_SPL06();
 
 		// 获取电源电压值
-		// Q_Alt.fVoltage = xGet_Voltage();
 		vVoltage_Read(&Q_Alt.fVoltage);
+
 		// 判断遥控器是否在线，防止失控
 		if (RC_Cnt == 0)
 			vUAV_Lock();
+
 		RC_Cnt = 0;
 
 		// vShow_HeapSize();
@@ -198,7 +199,7 @@ void vOF_Task(void *parameter)
 	float sfVy_FIFO[10];
 	while (1)
 	{
-		if (Optflow_Prase())
+		if (Optflow_Prase() && Q_Alt.sensor.OpticFlow)
 		{
 			// 低通滤波原始数据，带滞后
 			vBut_LPF_First(&Pixel_OF.fX_Data, 0.1, 2, &Pixel_OF.fX_Data_LPF);

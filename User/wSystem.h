@@ -62,7 +62,7 @@
 // 物理参数
 #define CONSTANT_G 9.80665f
 
-// #define UWB_FLAG
+#define UWB_FLAG
 // #define SR04
 
 // 任务周期切换控制

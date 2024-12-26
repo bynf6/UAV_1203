@@ -19,6 +19,7 @@ void vEKF_Init(int Data_Dims, int Dimension, float fUWB_dt)
     taskENTER_CRITICAL(); // Enter the critical area //进入临界区
 
     float dt2 = fUWB_dt * fUWB_dt, dt = fUWB_dt;
+    float acc_dt2 = fUWB_dt * fUWB_dt * fUWB_dt * fUWB_dt, acc_dt = fUWB_dt * fUWB_dt;
     UWB_EKF.Data_Dims = Data_Dims;      // 基站维度
     UWB_EKF.Pos_Dims = Dimension;       // 坐标维度
     UWB_EKF.State_Dims = Dimension * 2; // 状态转移矩阵维度
@@ -48,9 +49,9 @@ void vEKF_Init(int Data_Dims, int Dimension, float fUWB_dt)
 
     // 基站坐标,第一行为X轴,第二行为Y轴,第三行为Z轴
     float Anchor_Data[3][4] = {
-        {0, 3.4, 3.4, 0},
-        {0, 0, 3.4, 3.4},
-        {1.66, 1.66, 1.66, 1.66},
+        {0, 2.55, 2.55, 0},
+        {0, 0, 4.65, 4.65},
+        {2.05, 2.05, 2.05, 2.05},
     };
     // 初始化基站坐标
     float Anchor_Val[UWB_EKF.Pos_Dims * UWB_EKF.Data_Dims];
@@ -73,7 +74,7 @@ void vEKF_Init(int Data_Dims, int Dimension, float fUWB_dt)
     MatSetVal(&UWB_EKF.B, B_Val);
 
     // 计算过程协方差矩阵
-    Mat B, B_T;
+    Mat B_T;
     MatCreate(&UWB_EKF.B, UWB_EKF.State_Dims, UWB_EKF.State_Dims / 2);
     MatCreate(&B_T, UWB_EKF.State_Dims / 2, UWB_EKF.State_Dims);
 
@@ -83,11 +84,12 @@ void vEKF_Init(int Data_Dims, int Dimension, float fUWB_dt)
     // 过程噪声矩阵Q初始化
     Mat_DotMul(MatMul(&UWB_EKF.B, &B_T, &UWB_EKF.Q), Q_K);
 
-    MatDelete(&B);
     MatDelete(&B_T);
 
     // 创建过程矩阵
     svCreate_EKF_Predict_Mat(UWB_EKF.State_Dims, UWB_EKF.Data_Dims); // 58
+
+    PRINT_INFO("UWB Mat Init\n");
 
     taskEXIT_CRITICAL(); // 退出临界区
 }
@@ -109,10 +111,6 @@ void vEKF(Mat *Anchors, Mat *Input_Data, Mat *Pplus, Mat *Xplus)
     {
         Xplus->element[2][0] = 1.5;
     }
-
-    // printf("Xplus	");
-    // MatDump(Xplus);
-    // printf("%d %d %d %d \n", t1, t2, t3, t4);
 
     // printf(" %d\r\n", xPortGetFreeHeapSize());
 }
@@ -236,27 +234,6 @@ void vKalman_Predict(Mat *Xplus, Mat *Pplus, Mat *Xminus, Mat *Pminus, Mat *A, M
     // 预测步
     // Xminus = A * Xplus(k-1)
     MatMul(A, Xplus, Xminus);
-
-    /************************************************************/
-    // 估计值添加IMU输入
-    Mat Input_IMU, Input_Mid1, Xminus_Mid1;
-
-    // IMU数据矩阵Input_IMU、输入中间矩阵Input_Mid1
-    MatCreate(&Input_IMU, UWB_EKF.Pos_Dims, 1);
-    MatCreate(&Input_Mid1, UWB_EKF.State_Dims, 1);
-    // Input_Mid1中间矩阵
-    MatCreate(&Xminus_Mid1, UWB_EKF.State_Dims, 1);
-
-    MatCopy(Xminus, &Xminus_Mid1);
-
-    MatSetVal(&Input_IMU, &EstData.Dead_Acc[0]);
-    MatMul(&UWB_EKF.B, &Input_IMU, &Input_Mid1);
-    MatAdd(&Xminus_Mid1, &Input_Mid1, Xminus);
-
-    MatDelete(&Input_IMU);
-    MatDelete(&Input_Mid1);
-    MatDelete(&Xminus_Mid1);
-    /************************************************************/
 
     // 预测步
     // Pminus = A * Pplus(k-1) * A' + Q

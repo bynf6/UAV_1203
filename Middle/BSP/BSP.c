@@ -23,10 +23,10 @@ bool xBPS_Init(void)
     PRINT_INFO("UAV start Init\n");
 
     /* 硬件驱动初始化 */
-    Q_Alt.sensor.NRF24L01 = xNRF2_SPI_Init();      // 设置频率信道，则将NRF初始化为发送模式，信道50
-    Q_Alt.sensor.MPU6050 = uMPU6050_Init();        // MPU6050初始化,用于读取小车三轴姿态、三轴角速度、三轴加速度信息
+    Q_Alt.sensor.NRF24L01 = xNRF2_SPI_Init();     // 设置频率信道，则将NRF初始化为发送模式，信道50
+    Q_Alt.sensor.MPU6050 = uMPU6050_Init();       // MPU6050初始化,用于读取小车三轴姿态、三轴角速度、三轴加速度信息
     Q_Alt.sensor.QMC5883L = uQMC5883L_Init(false); // 磁力计初始化
-    Q_Alt.sensor.SPL06 = uSPL06_Init();            // SPL06初始化,用于读取温度和高度
+    Q_Alt.sensor.SPL06 = uSPL06_Init();           // SPL06初始化,用于读取温度和高度
 
     /* 外接模块 */
     // HC_SR04_Init(); // 超声波初始化

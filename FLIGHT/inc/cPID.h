@@ -50,7 +50,7 @@ void vSet_Attitude(float fRoll, float fPitch, float fYaw);
  * ResetAllPID
  * 重置所有pid的数据
  **************************************************************************/
-void ResetAllPID(void);
+void vResetAllPID(void);
 
 /**************************************************************************
  * vPid_Reset
@@ -62,6 +62,6 @@ void vPid_Reset(CTRL_PID_P *pid);
  * Set_PID_Param
  * 设置所有pid的数据
  **************************************************************************/
-void Set_PID_Param(void);
+void vSet_PID_Param(void);
 
 #endif /*__CPID_H__*/

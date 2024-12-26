@@ -1,9 +1,9 @@
 #include "wQmc5883l.h"
 
 Mag_Cal_Param Mag_cal = {
-	.Mag_val[0] = -1,
-	.Mag_val[1] = 1,
-	.Mag_val[2] = 1,
+	.Mag_val[0] = 1,
+	.Mag_val[1] = -1,
+	.Mag_val[2] = -1,
 };
 
 /**
@@ -35,12 +35,12 @@ uint8_t uQMC5883L_Init(bool flag)
 		if (flag)
 		{
 			PRINT_INFO("Mag calibration\r\n");
-			//vMag_Calibration();
+			vMag_Calibration();
 		}
 		else
 		{
 			PRINT_INFO("Get mag calibration value\r\n");
-			//vGet_Mag_Cal();
+			vGet_Mag_Cal();
 		}
 		return 1;
 	}
@@ -59,7 +59,7 @@ void vGet_Mag_Cal(void)
 {
 	// 磁力计校准值，椭圆拟合
 	uint16_t uReadBuf[9];
-	xFlashWriteHalfWord(ADDR_FLASH, uReadBuf, 9);
+	xFlashReadHalfWord(ADDR_FLASH, uReadBuf, 9);
 	for (int i = 0; i < 9; i++)
 	{
 		Mag_cal.Mag_max[i] = (int16_t)uReadBuf[i];
@@ -112,11 +112,10 @@ void vMag_Calibration(void)
 
 	while (1)
 	{
-
+		vDelay_ms(10);
 		uData = uQMC5883L_ReadData(QMC5883L_STATUS_REG, &uData, 1);
 		if (uData)
 		{
-			vDelay_ms(10);
 			if (Mag_cnt == 100)
 			{
 				Mag_cnt = 0;
@@ -169,7 +168,18 @@ void vMag_Calibration(void)
 					(uint16_t)Mag_cal.Mag_val[2],
 				};
 				xFlashWriteHalfWord(ADDR_FLASH, &uTXBuf[0], 9);
+				uint16_t ibuf[9];
+
+				xFlashReadHalfWord(ADDR_FLASH, (uint16_t *)&ibuf[0], 9);
+				for (int i = 0; i < 10; i++)
+						PRINT_INFO("Err %d %d %d\n", i, ibuf[i], uTXBuf[i]);
+
 				vDelay_ms(1000);
+				while (1)
+				{
+					/* code */
+				}
+				
 				break;
 			}
 		}
@@ -228,7 +238,7 @@ uint8_t uQMC5883L_ReadData(uint8_t uReg_Add, uint8_t *uBuf, uint8_t uNum)
 
 /**
  * @brief 重置磁力计
- * 
+ *
  */
 void vQMC5883L_Reset(void)
 {
@@ -249,10 +259,9 @@ uint8_t uxQMC5883L_ReadID(void)
 	return uData;
 }
 
-
 /**
  * @brief 获取磁力计测量的原始数据
- * 
+ *
  * @param sM 原始测量数据
  * @return uint8_t  是否成功
  */
@@ -291,7 +300,7 @@ void vGet_Mag(short *sM, float *fM)
 		Zoffset = (Mag_cal.Mag_max[2] + Mag_cal.Mag_min[2]) / 2;
 	}
 
-	fM[1] = Mag_cal.Mag_val[0] * Mag_cal.Mag_gain[0] * (sM[0] - Xoffset);
-	fM[0] = Mag_cal.Mag_val[1] * Mag_cal.Mag_gain[1] * (sM[1] - Yoffset);
+	fM[0] = Mag_cal.Mag_val[0] * Mag_cal.Mag_gain[0] * (sM[0] - Xoffset);
+	fM[1] = Mag_cal.Mag_val[1] * Mag_cal.Mag_gain[1] * (sM[1] - Yoffset);
 	fM[2] = Mag_cal.Mag_val[2] * Mag_cal.Mag_gain[2] * (sM[2] - Zoffset);
 }

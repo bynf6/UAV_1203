@@ -40,7 +40,7 @@ void vUSART_Send(u8 *uTbuf, u16 uLen)
  */
 void PRINT_INFO(char *format, ...)
 {
-    char buf[64];
+    char buf[128];
     va_list ap;                // 声明字符指针 ap
     va_start(ap, format);      // 初始化 ap 变量
     vsprintf(buf, format, ap); // 使用参数列表发送格式化输出到字符串

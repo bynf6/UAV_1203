@@ -52,7 +52,7 @@ typedef struct
     float Est_Pos[3];
     float Est_Vel[3];
     float Est_Acc[3];
-
+    float fFly_Yaw; // 起飞时的yaw角度作为正方向
 } __Est__;
 
 typedef enum // 三轴坐标
@@ -65,8 +65,8 @@ typedef enum // 三轴坐标
 // 位置估计数据
 extern __Est__ EstData;
 extern float fEBDCM[3][3]; // 旋转矩阵，从机体坐标系到世界坐标系
-extern QUAV_ALT_P Q_Alt;    // 无人机姿态参数
-extern _SPL06_ SPL06;        // 气压计结构体
+extern QUAV_ALT_P Q_Alt;   // 无人机姿态参数
+extern _SPL06_ SPL06;      // 气压计结构体
 
 /******************************全局变量的声明*******************************/
 

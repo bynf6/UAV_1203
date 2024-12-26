@@ -5,10 +5,10 @@
 #include "cFlash.h"
 #include "cPID.h"
 
-#define TEST_ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_61) /* Flash: 61KB~62KB */
+#define TEST_ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_63) /* Flash: 61KB~62KB */
 // 用于存储数据的flash起始位置
-#define DATA_ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_60) /* Flash: 60KB~61KB */
-#define ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_62)      /* Flash: 62KB~63KB */
+#define DATA_ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_63) /* Flash: 60KB~61KB */
+#define ADDR_FLASH ((uint32_t)ADDR_FLASH_PAGE_63)      /* Flash: 62KB~63KB */
 
 typedef float PID_Param_Type;
 typedef int16_t Sensor_Param_Type;
