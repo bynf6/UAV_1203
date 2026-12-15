@@ -66,20 +66,25 @@ uint8_t uSPL06_Init(void)
 	vSPL06_Reset();
 	if (uSPL06_ReadID() == SPL06_DEFAULT_CHIP_ID)
 	{
-		vSPL06_Get_Calib_param();
-		uSPL06_WriteReg(SPL06_PRESSURE_CFG_REG, SPL06_Pre_MODE);
-		uSPL06_WriteReg(SPL06_TEMPERATURE_CFG_REG, SPL06_Temp_MODE);
-		if (SPL06_Pre_MODE & 0x0f > SPL06_OVERSAMP_8)
+		if (!vSPL06_Get_Calib_param())
+			return 0;
+		if (!uSPL06_WriteReg(SPL06_PRESSURE_CFG_REG, SPL06_Pre_MODE) ||
+			!uSPL06_WriteReg(SPL06_TEMPERATURE_CFG_REG, SPL06_Temp_MODE))
+			return 0;
+		if ((SPL06_Pre_MODE & 0x0f) > SPL06_OVERSAMP_8)
 		{
-			uSPL06_ReadData(SPL06_INT_FIFO_CFG_REG, &uData, 1);
-			uSPL06_WriteReg(SPL06_INT_FIFO_CFG_REG, uData | 0x04);
+			if (!uSPL06_ReadData(SPL06_INT_FIFO_CFG_REG, &uData, 1) ||
+				!uSPL06_WriteReg(SPL06_INT_FIFO_CFG_REG, uData | 0x04))
+				return 0;
 		}
-		if (SPL06_Temp_MODE & 0x0f > SPL06_OVERSAMP_8)
+		if ((SPL06_Temp_MODE & 0x0f) > SPL06_OVERSAMP_8)
 		{
-			uSPL06_ReadData(SPL06_INT_FIFO_CFG_REG, &uData, 1);
-			uSPL06_WriteReg(SPL06_INT_FIFO_CFG_REG, uData | 0x08);
+			if (!uSPL06_ReadData(SPL06_INT_FIFO_CFG_REG, &uData, 1) ||
+				!uSPL06_WriteReg(SPL06_INT_FIFO_CFG_REG, uData | 0x08))
+				return 0;
 		}
-		uSPL06_WriteReg(SPL06_MODE_CFG_REG, SPL06_MODE);
+		if (!uSPL06_WriteReg(SPL06_MODE_CFG_REG, SPL06_MODE))
+			return 0;
 
 		kp = scaleFactor[(SPL06_Pre_MODE & 0x0f)];
 		kt = scaleFactor[(SPL06_Temp_MODE & 0x0f)];
@@ -107,7 +112,8 @@ void vSPL06_Reset(void)
 uint8_t uSPL06_ReadID(void)
 {
 	uint8_t uData;
-	uSPL06_ReadData(SPL06_CHIP_ID, &uData, 1);
+	if (!uSPL06_ReadData(SPL06_CHIP_ID, &uData, 1))
+		return 0;
 	return uData;
 }
 
@@ -115,11 +121,12 @@ uint8_t uSPL06_ReadID(void)
 	vSPL06_Get_Calib_param函数，读取SPL06 校验值，存储在SPL06_Calib中
 	返回  值：无
 **************************************************************************/
-void vSPL06_Get_Calib_param(void)
+uint8_t vSPL06_Get_Calib_param(void)
 {
 	u8 uBuf[SPL06_CALIB_COEFFICIENT_LENGTH] = {0};
 
-	uSPL06_ReadData(SPL06_COEFFICIENT_CALIB_REG, uBuf, SPL06_CALIB_COEFFICIENT_LENGTH);
+	if (!uSPL06_ReadData(SPL06_COEFFICIENT_CALIB_REG, uBuf, SPL06_CALIB_COEFFICIENT_LENGTH))
+		return 0;
 
 	SPL06_Calib.c0 = (int16_t)uBuf[0] << 4 | uBuf[1] >> 4;
 	SPL06_Calib.c0 = (SPL06_Calib.c0 & 0x0800) ? (SPL06_Calib.c0 | 0xF000) : SPL06_Calib.c0;
@@ -138,6 +145,7 @@ void vSPL06_Get_Calib_param(void)
 	SPL06_Calib.c20 = (int16_t)uBuf[12] << 8 | uBuf[13];
 	SPL06_Calib.c21 = (int16_t)uBuf[14] << 8 | uBuf[15];
 	SPL06_Calib.c30 = (int16_t)uBuf[16] << 8 | uBuf[17];
+	return 1;
 }
 
 /**************************************************************************
@@ -151,11 +159,12 @@ void vSPL06_Get_Calib_param(void)
  * @param fPres 气压值
  * @param fTemp 温度值
  */
-void vSPL06_Get_PT(float *fPres, float *fTemp)
+uint8_t vSPL06_Get_PT(float *fPres, float *fTemp)
 {
 	u8 uData_Buf[SPL06_DATA_FRAME_SIZE];
 
-	uSPL06_ReadData(SPL06_PRESSURE_MSB_REG, uData_Buf, SPL06_DATA_FRAME_SIZE);
+	if (!uSPL06_ReadData(SPL06_PRESSURE_MSB_REG, uData_Buf, SPL06_DATA_FRAME_SIZE))
+		return 0;
 	SPL06RawfPres = (int32_t)uData_Buf[0] << 16 | (int32_t)uData_Buf[1] << 8 | (int32_t)uData_Buf[2];
 	SPL06RawfPres = (SPL06RawfPres & 0x800000) ? (0xFF000000 | SPL06RawfPres) : SPL06RawfPres;
 
@@ -164,6 +173,7 @@ void vSPL06_Get_PT(float *fPres, float *fTemp)
 
 	*fTemp = fSPL06_Get_Temp(SPL06RawfTemp);
 	*fPres = fSPL06_Get_Pres(SPL06RawfPres, SPL06RawfTemp);
+	return 1;
 }
 
 /**

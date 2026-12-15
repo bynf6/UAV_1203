@@ -3,6 +3,15 @@
 
 #include "stm32f10x.h"
 #include "stm32f10x_conf.h"
+
+/* Keep all motor output disabled during RC integration bench tests. */
+#define RC_INTEGRATION_BENCH 0
+/* Dedicated propeller-free, one-shot motor check; never enables flight output. */
+#define MOTOR_SINGLE_BENCH 0
+#define MOTOR_SINGLE_BENCH_INDEX 0U /* logical index 0 = PCB M4 */
+/* Temporary propeller-free four-motor bench: throttle-controlled, 20% maximum. */
+#define FOUR_MOTOR_BENCH 0
+#define FOUR_MOTOR_BENCH_MAX 200U /* 20% duty */
 /*
 ***********************************************************************************
 		定时器TIM3产生4路PWM
@@ -57,6 +66,8 @@
 /**************************函数声明********************************/
 void vMotor_Init(void);
 void vSet_PWM(u16 uPwm[]);
+void vMotor_Bench_Set(u8 motor_index, u16 pwm);
+void vMotor_Four_Bench_Set(u16 pwm);
 
 static void TIM2_PWM_Config(void);
 static void TIM3_PWM_Config(void);

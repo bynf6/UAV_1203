@@ -11,7 +11,7 @@
 
 #include "cTransmission.h"
 
-static Receive_State sxANO_Rx_State;
+static Receive_State sxANO_Rx_State = {0};
 /**
  * @brief 接收成功后，回传接收数据
  *
@@ -27,7 +27,6 @@ u8 *pxANO_Rx_Frame(void)
         if (sxANO_Sum_Check(sxANO_Rx_State.uRx_Buff, sxANO_Rx_State.uFrame_Len, &uSum))
         {
             // 回传应答信号
-            svANO_Rx_ACK(*(sxANO_Rx_State.uRx_Buff + 2), uSum);
             svANO_Rx_ACK(*(sxANO_Rx_State.uRx_Buff + 2), uSum);
             return &sxANO_Rx_State.uRx_Buff[0];
         }
@@ -70,12 +69,14 @@ bool xUSARTx_Rx_Check_IRQ(u8 uData)
         sxANO_Rx_State.uRx_Buff[3] = uData;
         sxANO_Rx_State.uCnt = 0;
     }
-    else if (sxANO_Rx_State.uSta == 4 && sxANO_Rx_State.uCnt < sxANO_Rx_State.uRx_Buff[3])
+    else if (sxANO_Rx_State.uSta == 4 &&
+             sxANO_Rx_State.uCnt < sxANO_Rx_State.uRx_Buff[3])
     {
         sxANO_Rx_State.uRx_Buff[4 + sxANO_Rx_State.uCnt] = uData;
         sxANO_Rx_State.uCnt++;
     }
-    else if (sxANO_Rx_State.uCnt == sxANO_Rx_State.uRx_Buff[3])
+    else if (sxANO_Rx_State.uSta == 4 &&
+             sxANO_Rx_State.uCnt == sxANO_Rx_State.uRx_Buff[3])
     {
         sxANO_Rx_State.uRx_Buff[4 + sxANO_Rx_State.uCnt] = uData; // 接收sum校验位
         sxANO_Rx_State.uSta = 0;
@@ -138,11 +139,16 @@ static void svANO_Rx_ACK(u8 uHead, u8 uSum)
 static bool sxANO_Sum_Check(u8 *uBuf, u8 uNum, u8 *uSum)
 {
     u8 uTem = 0;
+
+    if (uBuf == NULL || uNum < 5 || uNum > USART_RX_WIDTH)
+        return false;
+
     for (u8 i = 0; i < (uNum - 1); i++)
-        uTem += *(uBuf + i);
-    if (!(uTem == *(uBuf + uNum - 1)))
+        uTem += uBuf[i];
+
+    if (uTem != uBuf[uNum - 1])
         return false; // 判断sum
-    if (!(*(uBuf) == 0xAA && *(uBuf + 1) == 0xAF))
+    if (uBuf[0] != 0xAA || uBuf[1] != 0xAF)
         return false; // 判断帧头
 
     *uSum = uTem;

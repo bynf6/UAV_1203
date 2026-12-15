@@ -26,6 +26,7 @@ typedef struct // 接收遥控的控制数据，在0~4096间
     u16 AUX4;
     u16 AUX5;
     u16 AUX6;
+    u8  MissionTrig; /* CH8 上升沿事件：触发/取消自主任务模式 */
 
     float fVelZ; // 遥控Z轴速度
     float fPosZ; // 遥控Z轴位置

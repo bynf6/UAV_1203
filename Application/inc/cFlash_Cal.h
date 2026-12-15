@@ -24,10 +24,10 @@ typedef uint32_t Encode_Type;
 #define Sensor_Length 6                                   // 传感器 参数的数量(int16_t 16位)
 #define Sensor_Encode_Length 4                            // 传感器 编码后的数据长度(uint32_t 32位)
 #define Sensor_Size (Sensor_num * Sensor_Encode_Length)   // 传感器参数写入Flash的数据长度(uint32_t 32位)
-#define Sensor_Byte_Size (PID_Size * sizeof(Encode_Type)) // 传感器存储在Flash地址的数据长度(uint8_t 8位)
+#define Sensor_Byte_Size (Sensor_Size * sizeof(Encode_Type)) // 传感器存储在Flash地址的数据长度(uint8_t 8位)
 
 // 总写入的数据长度(uint8_t 8位)
-#define Flash_Byte_Size (Sensor_Byte_Size + Sensor_Byte_Size) // Flash写入的字节大小(uint8_t 8位)
+#define Flash_Byte_Size (PID_Byte_Size + Sensor_Byte_Size) // Flash写入的字节大小(uint8_t 8位)
 #define Buf_Size (PID_Size + Sensor_Size)                     // 写入flash的数组大小(uint32_t 32位)
 
 #define Buf_addr(X) X / sizeof(Encode_Type) // 数据从flash地址转为buf存储地址

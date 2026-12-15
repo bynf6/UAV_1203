@@ -186,7 +186,7 @@ void vGetALLPID_FromFlash(void)
     vGetPID_FromFlash(&Q_Ypid, Flash_PID_Yaw_Addr);
     vGetPID_FromFlash(&Q_GRpid, Flash_PID_Roll_Gy_Addr);
     vGetPID_FromFlash(&Q_GPpid, Flash_PID_Pitch_Gy_Addr);
-    vGetPID_FromFlash(&Q_Ypid, Flash_PID_Yaw_Gy_Addr);
+    vGetPID_FromFlash(&Q_GYpid, Flash_PID_Yaw_Gy_Addr);
 
     vGetPID_FromFlash(&xPosX_Pid, Flash_PID_PosX_Addr);
     vGetPID_FromFlash(&xPosY_Pid, Flash_PID_PosY_Addr);

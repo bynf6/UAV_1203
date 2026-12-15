@@ -59,10 +59,19 @@ void vBut_LPF_O(float *fIn, float *fIn_D1, float *fIn_D2, float *fF_Par, uint8_t
  **************************************************************************/
 void vPID_Control(CTRL_PID_P *Pid, float fErr)
 {
+	float fIntLimit;
 
     Pid->fErr = fErr;
 
+    if (Pid->fDt <= 0.0f)
+        return;
+
     Pid->fE_Int += Pid->fErr * Pid->fDt;
+    if (Pid->fKi > 0.0f && Pid->fInt_Lim > 0.0f)
+    {
+        fIntLimit = Pid->fInt_Lim / Pid->fKi;
+        Pid->fE_Int = LIMIT(Pid->fE_Int, -fIntLimit, fIntLimit);
+    }
     Pid->fD_err = (float)(Pid->fErr - Pid->fErr_last) / Pid->fDt;
 
     Pid->fKP_Out = Pid->fKp * Pid->fErr;
@@ -92,6 +101,9 @@ float xCal_Inv_Sqrt(float fTem)
     volatile float fX;
     volatile float fY;
     volatile const float fF = 1.5f;
+
+    if (!(fTem > 0.0f) || isnan(fTem) || isinf(fTem))
+        return 1.0f;
 
     fX = fTem * 0.5f;
     fY = fTem;
@@ -163,16 +175,17 @@ uint32_t uxAve_Get(uint32_t *uBuff, uint16_t uNum)
  **************************************************************************/
 uint8_t uxCheck_FIFO(float *fBuff, uint16_t uNum)
 {
-    uint16_t i, uCnt;
+    uint16_t i;
+    int32_t iCnt;
 
-    for (i = 1, uCnt = 0; i < uNum; i++)
+    for (i = 1, iCnt = 0; i < uNum; i++)
     {
         if (fBuff[i] < 0)
-            uCnt++;
+            iCnt++;
         else
-            uCnt--;
+            iCnt--;
     }
-    if (abs(uCnt) <= 2)
+    if (iCnt >= -2 && iCnt <= 2)
         return 0;
     else
         return 1;

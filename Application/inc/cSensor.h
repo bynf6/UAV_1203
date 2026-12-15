@@ -102,7 +102,7 @@ extern float sfEBDCM[3][3]; // 旋转矩阵，从机体坐标系到世界坐标�
 void vGetSensorData(void);
 void vSPL06_Task(u16 uHz);
 void vALT_Init(void);
-void vIMU_Offset_Init(void);
+bool vIMU_Offset_Init(void);
 void vReset_SPL06(void);
 bool xOffset_Ready(void);
 void vLED_Task(void);

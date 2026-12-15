@@ -10,28 +10,12 @@
  *******************************************************************/
 int xFlashWriteByte(uint32_t uAddr, uint8_t *pWriteBuf, uint8_t uSize)
 {
-    uint32_t pFlashAddr = uAddr;
-    // 擦除FLash扇区地址的内容
-    xFlashErase(pFlashAddr);
-    /* 解锁 */
-    FLASH_Unlock();
-
-    /* 写入操作 */
-    for (int i = 0; i < uSize; i++)
-    {
-        if (FLASH_COMPLETE != FLASH_ProgramOptionByteData((uint32_t)pFlashAddr, *pWriteBuf))
-        {
-            PRINT_INFO("Flash Write Half Word Error!\r\n");
-            /* 上锁 */
-            FLASH_Lock();
-            return FLASH_ERROR;
-        }
-        pFlashAddr++, pWriteBuf++;
-    }
-    /* 上锁 */
-    FLASH_Lock();
-
-    return FLASH_SUCCESS;
+    /* STM32F1 main Flash programming is halfword based. Do not erase a page
+       and call the option-byte API for a main-Flash address. */
+    (void)uAddr;
+    (void)pWriteBuf;
+    (void)uSize;
+    return FLASH_ERROR;
 }
 
 /********************************************************************
@@ -47,7 +31,8 @@ int xFlashWriteHalfWord(uint32_t uAddr, uint16_t *pWriteBuf, uint8_t uSize)
     uint32_t pFlashAddr = uAddr;
 
     // 擦除FLash扇区地址的内容
-    xFlashErase(pFlashAddr);
+    if (xFlashErase(pFlashAddr) != FLASH_SUCCESS)
+        return FLASH_ERROR;
     /* 解锁 */
     FLASH_Unlock();
 
@@ -81,7 +66,8 @@ int xFlashWriteWord(uint32_t uAddr, uint32_t *pWriteBuf, uint8_t uSize)
 {
     uint32_t pFlashAddr = uAddr;
     // 擦除FLash块地址的内容
-    xFlashErase(pFlashAddr);
+    if (xFlashErase(pFlashAddr) != FLASH_SUCCESS)
+        return FLASH_ERROR;
     /* 解锁 */
     FLASH_Unlock();
 
@@ -116,7 +102,8 @@ int xFlashWriteFloat(uint32_t uAddr, float *pWriteBuf, uint8_t uSize)
 {
     uint32_t pFlashAddr = uAddr;
     // 擦除FLash块地址的内容
-    xFlashErase(pFlashAddr);
+    if (xFlashErase(pFlashAddr) != FLASH_SUCCESS)
+        return FLASH_ERROR;
     /* 解锁 */
     FLASH_Unlock();
 

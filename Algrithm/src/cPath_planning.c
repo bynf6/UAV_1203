@@ -220,7 +220,7 @@ void vLoad_Path(void)
     for (int i = 0; i < Track_path.Point_num; i++)
     {
         (i < 2) ? (Track_path.fPath[i].x = Ctrl_Alt.fStay_Pos[X] + Pos_dis) : (Track_path.fPath[i].x = 0);
-        (0 < i < 3) ? (Track_path.fPath[i].y = Ctrl_Alt.fStay_Pos[Y] + Pos_dis) : (Track_path.fPath[i].y = 0);
+        (i > 0 && i < 3) ? (Track_path.fPath[i].y = Ctrl_Alt.fStay_Pos[Y] + Pos_dis) : (Track_path.fPath[i].y = 0);
     }
 }
 

@@ -11,6 +11,7 @@ u8 suRxBuf[RX_PLOAD_WIDTH]; // 接收数据缓存
 
 static SemaphoreHandle_t hNRF1_Ready; // 数据已经成功读取，中断中使用
 static SemaphoreHandle_t hNRF2_Ready; // 数据已经成功读取，中断中使用
+SemaphoreHandle_t hConnect_Ready; // 数据已经成功读取，中断中使用
 
 /**************************************************************************
   NRF1引脚初始化，CE使用PA8 CSN使用PA4 IRQ使用PB0
@@ -65,6 +66,7 @@ void vNRF1_SPI_Init(void)
 	/* Enable NRF1_SPIx  */
 	SPI_Cmd(NRF1_SPIx, ENABLE);
 
+	hConnect_Ready = xSemaphoreCreateBinary();
 	uNRF_Check(NRF1_SPIx); // 检查是否正常工作
 }
 
@@ -108,20 +110,22 @@ bool xNRF2_SPI_Init(void)
 	/* 这是自定义的宏，用于拉高csn引脚，NRF2进入空闲状态 */
 	vNRF_CSN_HIGH(NRF2_SPIx);
 	SPI_I2S_DeInit(NRF2_SPIx);
-	SPI_InitStructure.SPI_Direction = SPI_Direction_2Lines_FullDuplex; // 双线全双工
-	SPI_InitStructure.SPI_Mode = SPI_Mode_Master;					   // 主模式
-	SPI_InitStructure.SPI_DataSize = SPI_DataSize_8b;				   // 数据大小8位
-	SPI_InitStructure.SPI_CPOL = SPI_CPOL_Low;						   // 时钟极性，空闲时为低
-	SPI_InitStructure.SPI_CPHA = SPI_CPHA_1Edge;					   // 第1个边沿有效，上升沿为采样时刻
-	SPI_InitStructure.SPI_NSS = SPI_NSS_Soft;						   // NSS信号由软件产生
-	SPI_InitStructure.SPI_BaudRatePrescaler = SPI_BaudRatePrescaler_8; // 8分频，9MHz
-	SPI_InitStructure.SPI_FirstBit = SPI_FirstBit_MSB;				   // 高位在前
+	SPI_InitStructure.SPI_Direction = SPI_Direction_2Lines_FullDuplex;	// 双线全双工
+	SPI_InitStructure.SPI_Mode = SPI_Mode_Master;						// 主模式
+	SPI_InitStructure.SPI_DataSize = SPI_DataSize_8b;					// 数据大小8位
+	SPI_InitStructure.SPI_CPOL = SPI_CPOL_Low;							// 时钟极性，空闲时为低
+	SPI_InitStructure.SPI_CPHA = SPI_CPHA_1Edge;						// 第1个边沿有效，上升沿为采样时刻
+	SPI_InitStructure.SPI_NSS = SPI_NSS_Soft;							// NSS信号由软件产生
+	SPI_InitStructure.SPI_BaudRatePrescaler = SPI_BaudRatePrescaler_16; // 4分频，9MHz
+	SPI_InitStructure.SPI_FirstBit = SPI_FirstBit_MSB;					// 高位在前
 	SPI_InitStructure.SPI_CRCPolynomial = 7;
 	SPI_Init(NRF2_SPIx, &SPI_InitStructure);
 	/* Enable NRF2_SPIx  */
 	SPI_Cmd(NRF2_SPIx, ENABLE);
 
 	NRF2_EXTI_Config();
+
+	hConnect_Ready = xSemaphoreCreateBinary();
 	return uNRF_Check(NRF2_SPIx); // 检查是否正常工作
 }
 
@@ -237,9 +241,9 @@ void NRF2_EXTI_Config(void)
 int xGet_NRFx_Semaphore(SPI_TypeDef *NRF_SPIx)
 {
 	if (NRF_SPIx == NRF1_SPIx)
-		return xSemaphoreTake(hNRF1_Ready, portMAX_DELAY);
+		return xSemaphoreTake(hNRF1_Ready, 30);
 	else if (NRF_SPIx == NRF2_SPIx)
-		return xSemaphoreTake(hNRF2_Ready, portMAX_DELAY);
+		return xSemaphoreTake(hNRF2_Ready, 30);
 	else
 		return 0;
 }
@@ -291,13 +295,14 @@ u8 *uNRF_Rx_OK(SPI_TypeDef *NRF_SPIx)
 	// 若寄存器存在数据则直接读出，否则等待接收
 	if (xNRF_Read_IRQ(NRF_SPIx) == 0)
 	{
+		;
 	}
 	else
 	{
 		// 超时自动重发机制
 		if (!xGet_NRFx_Semaphore(NRF_SPIx)) // 等待数据
 		{
-			printf("UAV nrf reset\n");
+			// printf("UAV nrf reset\n");
 			return NULL;
 		}
 	}
@@ -313,13 +318,10 @@ u8 *uNRF_Rx_OK(SPI_TypeDef *NRF_SPIx)
 	{
 		uNRF_ReadBuf(RD_RX_PLOAD, suRxBuf, RX_PLOAD_WIDTH, NRF_SPIx); // 读取数据
 		uNRF_WriteReg(FLUSH_RX, NOP, NRF_SPIx);						  // 清除RX FIFO寄存器
-		// printf("from %d\n", (uState & 0x0e) >> 1);
-		// printf("get\r\n");
 		return suRxBuf;
 	}
 	else
 	{
-		// printf("NULL\r\n");
 		return NULL;
 	}
 }
@@ -338,7 +340,7 @@ u8 uNRF_Frame_Send(u8 *uTxBuf, u8 uNum, SPI_TypeDef *NRF_SPIx)
 	vNRF_CE_LOW(NRF_SPIx);										  // CE为低，进入待机模式
 	uNRF_WriteBuf(WR_TX_PLOAD, uTxBuf, TX_PLOAD_WIDTH, NRF_SPIx); // 写数据到TX BU2个字节
 	vNRF_CE_HIGH(NRF_SPIx);										  // CE为高，uTxBuf非空，发送数据包
-
+	// vDelay_ms(10);
 	// 若寄存器内存在数据则直接读出，否则等待接收
 	if (xNRF_Read_IRQ(NRF_SPIx) == 0)
 	{
@@ -346,7 +348,6 @@ u8 uNRF_Frame_Send(u8 *uTxBuf, u8 uNum, SPI_TypeDef *NRF_SPIx)
 	else
 		xGet_NRFx_Semaphore(NRF_SPIx); // 等待数据发送
 	// while (xNRF_Read_IRQ(NRF_SPIx) != 0)
-	// 	;
 	/*读取状态寄存器的值 */
 	uState = uNRF_ReadReg(STATUS, NRF_SPIx);
 
@@ -369,7 +370,7 @@ u8 uNRF_Frame_Send(u8 *uTxBuf, u8 uNum, SPI_TypeDef *NRF_SPIx)
 	else
 	{
 		// printf("Err\r\n");
-		printf("0x%x\n", uState);
+		// printf("0x%x\n", uState);
 		return ERROR; // 其他原因发送失败
 	}
 }
@@ -552,7 +553,6 @@ int xNRF_Read_IRQ(SPI_TypeDef *NRF_SPIx)
 void NRF1_IRQ_IRQHandler(void)
 {
 	BaseType_t pxHigherPriorityTaskWoken;
-	// 确保是否产生了EXTI Line中断
 	uint32_t ulReturn;
 	/* 进入临界段，临界段可以嵌套 */
 	ulReturn = taskENTER_CRITICAL_FROM_ISR();
@@ -560,13 +560,9 @@ void NRF1_IRQ_IRQHandler(void)
 	if (EXTI_GetITStatus(NRF1_IRQ_INT_EXTI_LINE) != RESET)
 	{
 
-		// printf("NRF1_IRQ IN\r\n");
 		xSemaphoreGiveFromISR(hNRF1_Ready, NULL);
-		// 如果需要的话进行一次任务切换
-		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
-
-		// 清除中断标志位
-		EXTI_ClearITPendingBit(NRF1_IRQ_INT_EXTI_LINE);
+		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);	// 如果需要的话进行一次任务切换
+		EXTI_ClearITPendingBit(NRF1_IRQ_INT_EXTI_LINE); // 清除中断标志位
 	}
 
 	/* 退出临界段 */
@@ -589,14 +585,9 @@ void NRF2_IRQ_IRQHandler(void)
 	// 确保是否产生了EXTI Line中断
 	if (EXTI_GetITStatus(NRF2_IRQ_INT_EXTI_LINE) != RESET)
 	{
-		// printf("NRF2_IRQ IN\r\n");
 		xSemaphoreGiveFromISR(hNRF2_Ready, NULL);
-
-		// 如果需要的话进行一次任务切换
-		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
-
-		// 清除中断标志位
-		EXTI_ClearITPendingBit(NRF2_IRQ_INT_EXTI_LINE);
+		portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);	// 如果需要的话进行一次任务切换
+		EXTI_ClearITPendingBit(NRF2_IRQ_INT_EXTI_LINE); // 清除中断标志位
 	}
 
 	/* 退出临界段 */

@@ -43,7 +43,6 @@ void vUSARTx_Init(void)
 	// 创建信号量
 	xUSART_Rx_Ready = xSemaphoreCreateBinary();
 	xUSART_Tx_Ready = xSemaphoreCreateBinary();
-	xSemaphoreGive(xUSART_Rx_Ready);
 	xSemaphoreGive(xUSART_Tx_Ready);
 
 	GPIO_InitTypeDef GPIO_InitStructure;
@@ -192,7 +191,7 @@ int xUSARTx_Rx_Status(void)
 void DEBUG_USART_IRQHandler(void)
 {
 	uint8_t uData;
-	BaseType_t pxHigherPriorityTaskWoken;
+	BaseType_t pxHigherPriorityTaskWoken = pdFALSE;
 	if (USART_GetITStatus(DEBUG_USARTx, USART_IT_RXNE) != RESET)
 	{
 		uData = USART_ReceiveData(DEBUG_USARTx);

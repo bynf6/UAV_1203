@@ -1,87 +1,105 @@
-/**************************************************************************
-	@file    main.c
-	@version V1.0
-	@date    2023.03.20
-**************************************************************************/
+/*******************************************************************************
+ * @file    main.c
+ * @brief   DIY270 飞控系统入口与 FreeRTOS 核心任务调度初始化
+ ******************************************************************************/
 #include "wSystem.h"
 
-#define START_TASK_PRIO 4  // 任务优先级
-#define START_STK_SIZE 128 // 任务堆栈大小
+#define START_TASK_PRIO 4   /* 启动任务优先级 */
+#define START_STK_SIZE  128 /* 启动任务栈深(字) */
 
-static void CPU_Task(void *parameter);
-TaskHandle_t StartTask_Handler; // 任务句柄
+TaskHandle_t StartTask_Handler;
+TaskHandle_t vOF_Task_Handler, v200_Task_Handler, v100_Task_Handler;
+TaskHandle_t v50_Task_Handler, v25_Task_Handler, v10_Task_Handler;
+TaskHandle_t v1_Task_Handler, vRX_Task_Handler, vUWB_Handler, CPU;
 
-TaskHandle_t vOF_Task_Handler, v200_Task_Handler, v100_Task_Handler, v50_Task_Handler, v25_Task_Handler, v10_Task_Handler, v1_Task_Handler, vRX_Task_Handler, vUWB_Handler, CPU; // 任务句柄
-
-void vStart_Task(void *pvParameters); // 任务函数
+void vStart_Task(void *pvParameters);
 
 int main(void)
 {
-	// 硬件初始化
-	xSystem_Init();
+    /* 1. 板级外设、传感器与 IMU 静止零偏初始化 */
+    if (!xSystem_Init())
+    {
+        printf("[ERROR] System Init Failed!\r\n");
+        while (1);
+    }
 
-	xTaskCreate((TaskFunction_t)vStart_Task,		 // 任务函数
-				(const char *)"vStart_Task",		 // 任务名称
-				(uint16_t)START_STK_SIZE,			 // 任务堆栈大小
-				(void *)NULL,						 // 传递给任务函数的参数
-				(UBaseType_t)START_TASK_PRIO,		 // 任务优先级
-				(TaskHandle_t *)&StartTask_Handler); // 任务句柄
+    /* 2. 创建系统启动任务，负责按优先级拉起各飞行控制任务 */
+    if (xTaskCreate((TaskFunction_t)vStart_Task,
+                    "vStart_Task",
+                    START_STK_SIZE,
+                    NULL,
+                    START_TASK_PRIO,
+                    &StartTask_Handler) != pdPASS)
+    {
+        printf("[ERROR] Start Task Create Failed!\r\n");
+        while (1);
+    }
 
-	vTaskStartScheduler(); // 开启任务调度
+    /* 3. 启动 FreeRTOS 调度器（正常情况下不会返回） */
+    vTaskStartScheduler();
+
+    printf("[ERROR] Scheduler Start Failed!\r\n");
+    while (1);
 }
 
-// Start task task function //开始任务函数
+/**
+ * @brief 启动任务：在临界区内依次创建飞控各周期任务后自行删除
+ */
 void vStart_Task(void *pvParameters)
 {
+    BaseType_t taskOK = pdPASS;
 
-	taskENTER_CRITICAL(); // Enter the critical area //进入临界区
+    (void)pvParameters;
 
-	// Create the task //创建任务
-	// xTaskCreate(vLoop_100Hz_Task, "vLoop_100Hz_Task", 128, NULL, 8, &v100_Task_Handler); //
-	xTaskCreate(vLoop_50Hz_Task, "vLoop_50Hz_Task", 64, NULL, 3, &v50_Task_Handler);	 // Debug Func
+    taskENTER_CRITICAL();
 
-	xTaskCreate(vLoop_200Hz_Task, "vLoop_200Hz_Task", 128, NULL, 9, &v200_Task_Handler); // 获取六轴数据,互补滤波,高度融合,电机控制,模式控制
-	xTaskCreate(vLoop_25Hz_Task, "vLoop_25Hz_Task", 128, NULL, 3, &v25_Task_Handler);	 // 与上位机交互通信
-	xTaskCreate(vLoop_10Hz_Task, "vLoop_10Hz_Task", 64, NULL, 5, &v10_Task_Handler);	 // 指示灯
-	xTaskCreate(vLoop_1Hz_Task, "vLoop_1Hz_Task", 64, NULL, 7, &v1_Task_Handler);		 // 检测电压，失控保护
+    /* 10Hz：LED 状态指示与极端倾角备份保护 */
+    if (taskOK == pdPASS &&
+        xTaskCreate(vLoop_10Hz_Task, "vLoop_10Hz_Task", 64, NULL, 5, &v10_Task_Handler) != pdPASS)
+    {
+        taskOK = pdFAIL;
+    }
 
-	xTaskCreate(vRemote_Anl_Task, "vRemote_Task", 128, NULL, 8, &vRX_Task_Handler); // 遥控器接收与解析
-	xTaskCreate(vOF_Task, "vOF_Task", 64, NULL, 6, &vOF_Task_Handler);				// 光流数据解算
+    /* 1Hz：电池采样、遥控断链备份与串口诊断打印 */
+    if (taskOK == pdPASS &&
+        xTaskCreate(vLoop_1Hz_Task, "vLoop_1Hz_Task", 256, NULL, 7, &v1_Task_Handler) != pdPASS)
+    {
+        taskOK = pdFAIL;
+    }
 
-	// xTaskCreate(vRx_Task, "vRx_Task", 80, NULL, 4, &vRX_Task_Handler); // 集群通讯
-	// xTaskCreate(CPU_Task, "CPU_Task", 512, NULL, 10, &CPU);			  // 检验系统使用率
+    /* 遥控接收：nRF24L01 + MAVLink RC_CHANNELS_OVERRIDE 解析 */
+    if (taskOK == pdPASS &&
+        xTaskCreate(vRemote_MAVLink_Test_Task, "vRemote_RX", 384, NULL, 8, &vRX_Task_Handler) != pdPASS)
+    {
+        taskOK = pdFAIL;
+    }
 
-#ifdef UWB_FLAG
-	xTaskCreate(vUWB_test, "vUWB_Task", 256, NULL, 6, &vUWB_Handler); // UWB定位
-#endif
+    /* 50Hz：MTF-02P 光流与激光测距 MAVLink 帧解析 */
+    if (taskOK == pdPASS &&
+        xTaskCreate(vOF_Task, "vOF_Task", 256, NULL, 8, &vOF_Task_Handler) != pdPASS)
+    {
+        taskOK = pdFAIL;
+    }
 
-	printf("\r\n last FreeHeap = %d\r\n", xPortGetFreeHeapSize());
+    /* 200Hz：最高优先级主飞控闭环（传感器融合、模式机、安全保护、PID 与混控输出） */
+    if (taskOK == pdPASS &&
+        xTaskCreate(vLoop_200Hz_Task, "vLoop_200Hz_Task", 256, NULL, 9, &v200_Task_Handler) != pdPASS)
+    {
+        taskOK = pdFAIL;
+    }
 
-	vTaskDelete(StartTask_Handler); // 删除开始任务
-	taskEXIT_CRITICAL();			// 退出临界区
-}
+    taskEXIT_CRITICAL();
 
-static void CPU_Task(void *parameter)
-{
-	uint8_t CPU_RunInfo[400]; // 保存任务运行时间信息
+    if (taskOK != pdPASS)
+    {
+        vUAV_Lock();
+        printf("[ERROR] FreeRTOS Task Create Failed!\r\n");
+        while (1)
+        {
+            vTaskDelay(1000);
+        }
+    }
 
-	while (1)
-	{
-		memset(CPU_RunInfo, 0, 400); // 信息缓冲区清零
-
-		vTaskList((char *)&CPU_RunInfo); // 获取任务运行时间信息
-
-		printf("------------------------------------------------------------------\r\n");
-		printf("Task name              State        Prio          Stack        Number\r\n");
-		printf("%s", CPU_RunInfo);
-		printf("------------------------------------------------------------------\r\n");
-
-		memset(CPU_RunInfo, 0, 400); // 信息缓冲区清零
-
-		vTaskGetRunTimeStats((char *)&CPU_RunInfo);
-
-		printf("Task name               Time                        Use\r\n");
-		printf("%s", CPU_RunInfo);
-		vTaskDelay(1000); /* 延时500个tick */
-	}
+    printf("\r\nFreeHeap = %u\r\n", (unsigned int)xPortGetFreeHeapSize());
+    vTaskDelete(NULL);
 }

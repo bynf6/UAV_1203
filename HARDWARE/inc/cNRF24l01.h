@@ -5,7 +5,7 @@
 #include "stm32f10x.h"
 #include "wSystem.h"
 
-#define CHANNEL 50 // 频道选择
+#define CHANNEL 60 // 频道选择
 
 #define TX_ADR_WIDTH 5    // 发射地址宽度
 #define TX_PLOAD_WIDTH 32 // 发射数据通道有效数据宽度0~32Byte
@@ -172,91 +172,21 @@ int xNRF_Read_IRQ(SPI_TypeDef *NRF_SPIx);
 
 #define NRF2_IRQ_IRQHandler EXTI2_IRQHandler
 
-/**************************************************************************
-  NRF1引脚初始化
-**************************************************************************/
-void vNRF1_SPI_Init(void);
+extern SemaphoreHandle_t hConnect_Ready;
 
-/**************************************************************************
-  nRF2引脚初始化
-**************************************************************************/
+void vNRF1_SPI_Init(void);
 bool xNRF2_SPI_Init(void);
 
 void NRF1_EXTI_Config(void);
 void NRF2_EXTI_Config(void);
 
-/***************************************************************************
- * @brief  主要用于nRF与MCU是否正常连接
- * @param
- *		@arg NRF_SPIx：选择SPI
- * @retval SUCCESS/ERROR 连接正常/连接失败
- **************************************************************************/
 u8 uNRF_Check(SPI_TypeDef *NRF_SPIx);
-
-/***************************************************************************
- * @brief   用于从nRF的接收缓冲区中读出数据	通过指针返回功能字
- *  * @param
- *		@arg NRF_SPIx：选择SPI
- *************************************************************************/
 u8 *uNRF_Rx_OK(SPI_TypeDef *NRF_SPIx);
-
-
-/***************************************************************************
- * @brief   用于向nRF的发送缓冲区中写入发送帧
- * @param
- *		@arg uTxBuf：存储了将要发送的数据的数组，外部定义
- *		@arg NRF_SPIx：选择SPI
- * @retval  发送结果，成功返回TXDS,失败返回MAXRT或ERROR
- **************************************************************************/
 u8 uNRF_Frame_Send(u8 *uTxBuf, u8 uNum, SPI_TypeDef *NRF_SPIx);
-
-/**
- * @brief 获取信号量
- * 
- * @param NRF_SPIx 
- * @return int 
- */
 int xGet_NRFx_Semaphore(SPI_TypeDef *NRF_SPIx);
-
-/**************************************************************************
- * @brief   用于向nRF特定的寄存器写入数据
- * @param
- *		@arg uAddr:nRF的命令+寄存器地址
- *		@arg uBuf:将要向寄存器写入的数据
- *		@arg NRF_SPIx：选择SPI
- * @retval  nRF的status寄存器的状态
- **************************************************************************/
 u8 uNRF_WriteReg(u8 uAddr, u8 uData, SPI_TypeDef *NRF_SPIx);
-
-/**************************************************************************
- * @brief   用于从nRF特定的寄存器读出数据
- * @param
- *		@arg reg:nRF的命令+寄存器地址
- *		@arg NRF_SPIx：选择SPI
- * @retval  寄存器中的数据
- **************************************************************************/
 u8 uNRF_ReadReg(u8 uAddr, SPI_TypeDef *NRF_SPIx);
-
-/***************************************************************************
- * @brief   用于向nRF的寄存器中读取数据
- * @param
- *		@arg uAddr: nRF的命令+寄存器地址
- *		@arg uBuf：用于存储将被读出的寄存器数据的数组，外部定义
- * 	  @arg uNum: pBuf的数据长度
- *		@arg NRF_SPIx：选择SPI
- * @retval  nRF的status寄存器的状态
- **************************************************************************/
 u8 uNRF_ReadBuf(u8 uAddr, u8 *uBuf, u8 uNum, SPI_TypeDef *NRF_SPIx);
-
-/***************************************************************************
- * @brief   用于向nRF的寄存器中写入一串数据
- * @param
- *		@arg uAddr : nRF的命令+寄存器地址
- *		@arg uBuf：存储了将要写入写寄存器数据的数组，外部定义
- * 	  @arg uNum: pBuf的数据长度
- *		@arg NRF_SPIx：选择SPI
- * @retval  nRF的status寄存器的状态
- **************************************************************************/
 u8 uNRF_WriteBuf(u8 uAddr, u8 *uBuf, u8 uNum, SPI_TypeDef *NRF_SPIx);
 
 #endif

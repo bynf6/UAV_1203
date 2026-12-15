@@ -10,25 +10,25 @@ void vUWB_test(void *pvParameters)
     while (1)
     {
 
-        t0 = time;
+        // t0 = time;
         if (xUWB_Status()) // 等待接收UWB数据50ms
         {
-            UWB_EKF.uTof_t1 = time - t0;
-            t0 = time;
+            // UWB_EKF.uTof_t1 = time - t0;
+            // t0 = time;
 
             MatSetVal(&UWB_EKF.Input_Data, &UWB_EKF.fData[0]); // 测量数据赋值矩阵
             Mat_DotSelf(&UWB_EKF.Input_Data, 2);               // EKF更新值为测量数据的平方
 
             vEKF(&UWB_EKF.Anchors, &UWB_EKF.Input_Data, &UWB_EKF.Pplus, &UWB_EKF.Xplus); // 三维5基站26ms 4基站8ms
-            UWB_EKF.uTof_t2 = time - t0;
-            UWB_EKF.cnt++;
+            // UWB_EKF.uTof_t2 = time - t0;
+            // UWB_EKF.cnt++;
         }
 
-        if (xGet_Pos(X) >= 1e5 || xGet_Pos(Y) >= 1e5 || xGet_Pos(Z) >= 1e5 || xGet_Vel(X) >= 1e5 || xGet_Vel(Y) >= 1e5 || xGet_Vel(Z) >= 1e5)
-        {
-            MatZeros(&UWB_EKF.Xplus);
-        }
-        vTaskDelayUntil(&uLastWakeTime, F2T(RATE_10_HZ));
+        // if (xGet_Pos(X) >= 1e5 || xGet_Pos(Y) >= 1e5 || xGet_Pos(Z) >= 1e5 || xGet_Vel(X) >= 1e5 || xGet_Vel(Y) >= 1e5 || xGet_Vel(Z) >= 1e5)
+        // {
+        //     MatZeros(&UWB_EKF.Xplus);
+        // }
+        vTaskDelayUntil(&uLastWakeTime, F2T(RATE_20_HZ));
     }
 }
 
@@ -142,7 +142,7 @@ int xUWB_UART_Decode(void)
  */
 bool xUWB_Decode(u8 *pxBuf)
 {
-    if (pxBuf[0] != 'm' && pxBuf[1] != 'c')
+    if (pxBuf[0] != 'm' || pxBuf[1] != 'c')
         return false;
     UWB_Rx.uMask = pxBuf[3] << 8 | pxBuf[4];
 

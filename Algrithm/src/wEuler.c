@@ -104,18 +104,18 @@ void vQuatToEuler(float *fQ, float *fE)
 {
     float x = fQ[0], y = fQ[1], z = fQ[2], w = fQ[3];
 
-    fE[0] = (float)atan2f(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)) * RTA; // Roll
-    fE[1] = (float)asinf(2 * (w * y - z * x)) * RTA;                           // Pitch
-    fE[2] = (float)atan2f(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)) * RTA; // Yaw
+    fE[0] = (float)atan2f(2.0f * (w * x + y * z), 1.0f - 2.0f * (x * x + y * y)) * RTA; // Roll
+    fE[1] = (float)asinf(LIMIT(2.0f * (w * y - z * x), -1.0f, 1.0f)) * RTA;            // Pitch
+    fE[2] = (float)atan2f(2.0f * (w * z + x * y), 1.0f - 2.0f * (y * y + z * z)) * RTA; // Yaw
 }
 /**************************************************************************
     变换矩阵求欧拉角Roll,Pitch,Yaw.单位 度
 **************************************************************************/
 void vEBDCMToEuler(float fDCM[3][3], float *fE)
 {
-    fE[0] = atan2f(fDCM[2][1], fDCM[2][2]) * RTA; // Roll.
-    fE[1] = asinf(-fDCM[2][0]) * RTA;             // Pitch.
-    fE[2] = atan2f(fDCM[1][0], fDCM[0][0]) * RTA; // Yaw.
+    fE[0] = atan2f(fDCM[2][1], fDCM[2][2]) * RTA;            // Roll.
+    fE[1] = asinf(LIMIT(-fDCM[2][0], -1.0f, 1.0f)) * RTA;    // Pitch.
+    fE[2] = atan2f(fDCM[1][0], fDCM[0][0]) * RTA;            // Yaw.
 }
 /**
  * @brief
@@ -147,18 +147,9 @@ void vQuat_Init(float *fA, float *fM, float *fQ)
 
     // 加速度计无法求得偏航角yaw
 
-    fRoll = -atan2f(fA[1], fA[2]);
-    // 初始化Roll,Pitch
-    if (fA[2] < 0 && fA[0] > 0)
-    {
-        fPitch = 3.1415926f - atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
-    }
-    else if (fA[2] < 0 && fA[0] < 0)
-    {
-        fPitch = -3.1415926f - atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
-    }
-    else
-        fPitch = atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
+    fRoll = atan2f(fA[1], fA[2]);
+    // 初始化Roll,Pitch (与vEBDCMToEuler符号一致: a_x = -g*sin(pitch), a_y = g*cos(pitch)*sin(roll))
+    fPitch = atan2f(-fA[0], sqrtf(fA[1] * fA[1] + fA[2] * fA[2]));
 
     // 初始化Yaw
     if (fM[0] == 0)
@@ -186,18 +177,9 @@ void vEuler_Init(float *fA, float *fM, float *fE)
 
     // 加速度计无法求得偏航角yaw
 
-    fRoll = -atan2f(fA[1], fA[2]);
-    // 初始化Roll,Pitch
-    if (fA[2] < 0 && fA[0] > 0)
-    {
-        fPitch = 3.1415926f - atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
-    }
-    else if (fA[2] < 0 && fA[0] < 0)
-    {
-        fPitch = -3.1415926f - atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
-    }
-    else
-        fPitch = atan2f(fA[0], sqrt(fA[1] * fA[1] + fA[2] * fA[2]));
+    fRoll = atan2f(fA[1], fA[2]);
+    // 初始化Roll,Pitch (与vEBDCMToEuler符号一致: a_x = -g*sin(pitch), a_y = g*cos(pitch)*sin(roll))
+    fPitch = atan2f(-fA[0], sqrtf(fA[1] * fA[1] + fA[2] * fA[2]));
 
     // 初始化Yaw
     if (fM[0] == 0)
@@ -236,6 +218,7 @@ void vMahony_Comp_F(float *fGF, float *fAF, float *fMF, QUAV_CF_P qCF, float *fG
     float fHex = 0.0f;
     float fHey = 0.0f;
     float fHez = 0.0f;
+    int has_mag;
 
     for (int i = 0; i < 3; i++)
     {
@@ -245,8 +228,10 @@ void vMahony_Comp_F(float *fGF, float *fAF, float *fMF, QUAV_CF_P qCF, float *fG
         fM[i] = fMF[i];
     }
 
+    has_mag = !((fM[0] == 0.0f) && (fM[1] == 0.0f) && (fM[2] == 0.0f));
+
     // 如果磁力计测量值有效
-    if (!((fM[0] == 0.0f) && (fM[1] == 0.0f) && (fM[2] == 0.0f)))
+    if (has_mag)
     {
         float fHx, fHy, fHz, fBx, fBz;
         float fHwx, fHwy, fHwz;
@@ -274,46 +259,43 @@ void vMahony_Comp_F(float *fGF, float *fAF, float *fMF, QUAV_CF_P qCF, float *fG
         fHez = (fM[0] * fHwy - fM[1] * fHwx);
     }
 
-    // 如果加速度计测量值有效
-    if (!((fA[0] == 0.0f) && (fA[1] == 0.0f) && (fA[2] == 0.0f)))
+    // 如果加速度计测量值有效且接近1g（门控抑制振动/冲击对水平面的拉偏）
     {
-        float fHvx, fHvy, fHvz;
-        fInv_N = xCal_Inv_Sqrt(fA[0] * fA[0] + fA[1] * fA[1] + fA[2] * fA[2]);
-        fA[0] *= fInv_N;
-        fA[1] *= fInv_N;
-        fA[2] *= fInv_N;
-        // 重力g在机体坐标下EBDCM第三行
-        fHvx = 2 * (fQ[0] * fQ[2] - fQ[3] * fQ[1]);
-        fHvy = 2 * (fQ[3] * fQ[0] + fQ[1] * fQ[2]);
-        fHvz = 1.0f - 2 * (fQ[0] * fQ[0] + fQ[1] * fQ[1]);
-        // 估计方向与测量方向叉积表示误差
-        fHex += (fA[1] * fHvz - fA[2] * fHvy);
-        fHey += (fA[2] * fHvx - fA[0] * fHvz);
-        fHez += (fA[0] * fHvy - fA[1] * fHvx);
+        float fAccNormSq = fA[0] * fA[0] + fA[1] * fA[1] + fA[2] * fA[2];
+        float fAccMin = 0.75f * CONSTANT_G;
+        float fAccMax = 1.25f * CONSTANT_G;
+        if (fAccNormSq >= fAccMin * fAccMin && fAccNormSq <= fAccMax * fAccMax)
+        {
+            float fHvx, fHvy, fHvz;
+            fInv_N = 1.0f / sqrtf(fAccNormSq);
+            fA[0] *= fInv_N;
+            fA[1] *= fInv_N;
+            fA[2] *= fInv_N;
+            // 重力g在机体坐标下EBDCM第三行
+            fHvx = 2.0f * (fQ[0] * fQ[2] - fQ[3] * fQ[1]);
+            fHvy = 2.0f * (fQ[3] * fQ[0] + fQ[1] * fQ[2]);
+            fHvz = 1.0f - 2.0f * (fQ[0] * fQ[0] + fQ[1] * fQ[1]);
+            // 估计方向与测量方向叉积表示误差
+            fHex += (fA[1] * fHvz - fA[2] * fHvy);
+            fHey += (fA[2] * fHvx - fA[0] * fHvz);
+            fHez += (fA[0] * fHvy - fA[1] * fHvx);
+        }
     }
 
-    // 比例积分进行误差处理，没有考虑积分限幅的影响
-    if ((fHex != 0.0f) && (fHey != 0.0f) && (fHez != 0.0f))
+    // 比例积分误差修正：无磁力计时禁止积分偏航Z轴零偏，避免倾斜静置时攒出虚假偏航漂移
+    if ((fHex != 0.0f) || (fHey != 0.0f) || (fHez != 0.0f))
     {
-        // 误差积分部分
-        fG_E[0] += qCF.fKi * fHex * qCF.fDt;
-        fG_E[1] += qCF.fKi * fHey * qCF.fDt;
-        fG_E[2] += qCF.fKi * fHez * qCF.fDt;
-        // 误差求解.
-        fG[0] += fG_E[0];
-        fG[1] += fG_E[1];
-        fG[2] += fG_E[2];
+        const float fBiasIntLim = 0.10f; /* rad/s (~5.7 deg/s) */
+        fG_E[0] = LIMIT(fG_E[0] + qCF.fKi * fHex * qCF.fDt, -fBiasIntLim, fBiasIntLim);
+        fG_E[1] = LIMIT(fG_E[1] + qCF.fKi * fHey * qCF.fDt, -fBiasIntLim, fBiasIntLim);
+        if (has_mag)
+            fG_E[2] = LIMIT(fG_E[2] + qCF.fKi * fHez * qCF.fDt, -fBiasIntLim, fBiasIntLim);
+        else
+            fG_E[2] = 0.0f;
     }
-    else
-    {
-        fG_E[0] = 0;
-        fG_E[1] = 0;
-        fG_E[2] = 0;
-    }
-
-    fG[0] += qCF.fKp * fHex;
-    fG[1] += qCF.fKp * fHey;
-    fG[2] += qCF.fKp * fHez;
+    fG[0] += fG_E[0] + qCF.fKp * fHex;
+    fG[1] += fG_E[1] + qCF.fKp * fHey;
+    fG[2] += fG_E[2] + qCF.fKp * fHez;
     // printf("fG[3]=%4.2f %4.2f %4.2f \r\n", fG[0], fG[1], fG[2]);
     vQuat_Update(fG, qCF.fDt, fQ);
 }
@@ -340,12 +322,25 @@ void vQuat_Update(float *fG, float fDt, float *fQ)
     fQ[2] += fDt * fQTem[2];
     fQ[3] += fDt * fQTem[3];
 
-    // 归一化
-    fInv_N = xCal_Inv_Sqrt(fQ[0] * fQ[0] + fQ[1] * fQ[1] + fQ[2] * fQ[2] + fQ[3] * fQ[3]);
-    fQ[0] *= fInv_N;
-    fQ[1] *= fInv_N;
-    fQ[2] *= fInv_N;
-    fQ[3] *= fInv_N;
+    // 精确归一化，避免快倒数平方根误差累积
+    {
+        float fNormSq = fQ[0] * fQ[0] + fQ[1] * fQ[1] + fQ[2] * fQ[2] + fQ[3] * fQ[3];
+        if (fNormSq > 1e-12f)
+        {
+            fInv_N = 1.0f / sqrtf(fNormSq);
+            fQ[0] *= fInv_N;
+            fQ[1] *= fInv_N;
+            fQ[2] *= fInv_N;
+            fQ[3] *= fInv_N;
+        }
+        else
+        {
+            fQ[0] = 0.0f;
+            fQ[1] = 0.0f;
+            fQ[2] = 0.0f;
+            fQ[3] = 1.0f;
+        }
+    }
 
     // printf("%4.2f %4.2f %4.2f %4.2f\r\n", fQ[0], fQ[1], fQ[2], fQ[3]);
 }

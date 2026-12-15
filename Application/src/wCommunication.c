@@ -32,7 +32,6 @@ QUAV_FTOB_P Q_Ftob = {
 	.fF_PrS = 100,	 // FtoB气压变换因子
 	.fF_HeS = 1,	 // FtoB海拔m变换因子
 	.fF_QuatS = 1,	 // 四元数变换因子
-
 };
 
 /*************************************************************
@@ -355,19 +354,43 @@ static void svANO_TX_Frame_Encode_DMA(void)
 		Cnt_num += uCnt;
 	}
 	extern uint8_t testi;
+	extern u32 Tasktime;
 	/*调试显示数据*/
 	// 自定义数据发送8位float，最多8个值
 	float fSelf_define[] = {
 
-		// UWB_EKF.cnt,
-		// // UWB_EKF.Input_Data.element[0][0],
-		// // UWB_EKF.Input_Data.element[1][0],
-		// // UWB_EKF.Input_Data.element[2][0],
-		// // UWB_EKF.Input_Data.element[3][0],
+		// UAV_Self->Mode,
+		// UAV_Self->RX_Time,
+		// UAV_Self->TX_Send,
+		// // UAV_Self->Time,
+		// UAV_Self->Connect,
+		// UAV_Self->Flag,
+		// UAV_Self->TX_Err,
+		// UAV_Self->TX_MAX,
 
-		// xGet_Acc(X),
-		// xGet_Acc(Y),
-		// xGet_Acc(Z),
+		// UWB_EKF.uTof_t1,
+		// UWB_EKF.uTof_t2,
+		// UWB_EKF.fData[0] ,
+		// UWB_EKF.fData[1] ,
+		// UWB_EKF.fData[2] ,
+		// UWB_EKF.fData[3] ,
+
+		// Remote.fThr,
+		// Remote.fPitch,
+		// Remote.fRoll,
+		// Remote.fYaw,
+
+		xPosX_Pid.fRef,
+		xPosY_Pid.fRef,
+		xPosZ_Pid.fRef,
+		xGet_Pos(X),
+		xGet_Pos(Y),
+		xGet_Pos(Z),
+		// xGet_Vel(X),
+		// xGet_Vel(Y),
+		// xGet_Vel(Z),
+		// sqrt(xGet_Vel(X) * xGet_Vel(X) + xGet_Vel(Y) * xGet_Vel(Y)),
+		// Q_Alt.fGy[2],
 
 		// UWB定位
 		// xPosX_Pid.fRef,
@@ -382,73 +405,21 @@ static void svANO_TX_Frame_Encode_DMA(void)
 		// Q_Alt.fCtrl[0],
 		// Q_Alt.fCtrl[1],
 
-		xPosZ_Pid.fRef,
-		xGet_Pos(Z),
-		xVelZ_Pid.fRef,
-		xGet_Vel(Z),
-		xPosZ_Pid.fOut,
-		xVelZ_Pid.fOut,
-		Ctrl_Alt.Fly_State,
-		xVelZ_Pid.fOut,
+		// // 高度位置环测试
+		// xPosZ_Pid.fRef,
+		// xGet_Pos(Z),
+		// xVelZ_Pid.fRef,
+		// xGet_Vel(Z),
+		// xPosZ_Pid.fOut,
+		// xVelZ_Pid.fOut,
+		// Ctrl_Alt.Fly_State,
+		// xVelZ_Pid.fOut,
 		// UWB_EKF.Xplus.element[0][0],
 		// UWB_EKF.Xplus.element[1][0],
-		UWB_EKF.Xplus.element[2][0],
+		// UWB_EKF.Xplus.element[2][0],
 		// UWB_EKF.Xplus.element[3][0],
 		// UWB_EKF.Xplus.element[4][0],
-		UWB_EKF.Xplus.element[5][0],
-
-		// Remote.AUX1,
-		// Ctrl_Alt.Fly_State,
-		// Power_Ctl.uThrust,
-		// Q_Alt.fEu_init[0],
-		// Q_Alt.fEu_init[1],
-		// Q_Alt.fEu_init[2],
-
-		// // 轨迹规划测试
-		// Track_path.Cnt,
-		// testi,
-		// xIs_Arrived(),
-		// Ctrl_Alt.Fly_State,
-		// xPosX_Pid.fRef,
-		// xPosY_Pid.fRef,
-		// xGet_Pos(X),
-		// xGet_Pos(Y),
-		// xGet_Pos(Z),
-		// Q_Alt.Mode,
-
-		// // 光流位置环测试
-		// xPosX_Pid.fRef,
-		// xGet_Pos(X),
-
-		// xPosY_Pid.fRef,
-		// xGet_Pos(Y),
-
-		// // 光流速度环测试
-		// xVelX_Pid.fRef,
-		// xVelY_Pid.fRef,
-		// xGet_Vel(X),
-		// xGet_Vel(Y),
-
-		// xVelX_Pid.fOut,
-		// xVelY_Pid.fOut,
-
-		// Q_Ppid.fRef,
-		// Q_Rpid.fRef,
-		// // Pixel_OF.fOF_coeFF,
-		// xGet_Pos(Y),
-		// xGet_Pos(Z),
-		// Pixel_OF.fOF_VelX_LPF,
-		// Pixel_OF.fOF_VelY_LPF,
-		// Pixel_OF.fOF_PosZ,
-
-		// xPosX_Pid.fRef,
-		// xGet_Pos(X),
-		// xPosX_Pid.fOut,
-
-		// xPosY_Pid.fRef,
-		// xGet_Pos(Y),
-		// xPosY_Pid.fOut,
-		// Q_Alt.Mode,
+		// UWB_EKF.Xplus.element[5][0],
 
 		// xGet_Pos(Z),
 		// xVelZ_Pid.fRef,

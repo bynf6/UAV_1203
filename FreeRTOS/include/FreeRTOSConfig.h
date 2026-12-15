@@ -119,7 +119,8 @@ extern uint32_t SystemCoreClock;
 /*                                FreeRTOS与内存申请有关配置选项                                                */
 /***************************************************************************************************************/
 #define configSUPPORT_DYNAMIC_ALLOCATION 1          // 支持动态内存申请
-#define configTOTAL_HEAP_SIZE ((size_t)(13 * 1024)) // 系统所有总的堆大小
+//#define configTOTAL_HEAP_SIZE ((size_t)(13 * 1024)) // 系统所有总的堆大小
+#define configTOTAL_HEAP_SIZE ((size_t)(11 * 1024))
 
 /***************************************************************************************************************/
 /*                                FreeRTOS与钩子函数有关的配置选项                                              */

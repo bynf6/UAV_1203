@@ -65,10 +65,10 @@ uint8_t uSPL06_WriteReg(uint8_t uReg_Add, uint8_t uReg_Data);
 uint8_t uSPL06_Init(void);
 uint8_t uSPL06_ReadID(void);
 void vSPL06_Reset(void);
-void vSPL06_Get_Calib_param(void);
+uint8_t vSPL06_Get_Calib_param(void);
 float fSPL06_Get_Temp(int32_t rawTemp);
 float fSPL06_Get_Pres(int32_t rawPres, int32_t rawTemp);
 float xSPL06_Get_Data(float fPres, float fTemp, _SPL06_ *SPL, uint8_t uAve_Flag);
 float fSPL06_PresToAlt(float fPres);
-void vSPL06_Get_PT(float *fPres, float *fTemp);
+uint8_t vSPL06_Get_PT(float *fPres, float *fTemp);
 #endif

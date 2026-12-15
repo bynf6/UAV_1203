@@ -1,2 +1,21 @@
-Project/
+# Keil build artifacts & temporary logs (keep project definitions)
+Project/*
+!Project/Temple.uvprojx
+Transmitter/Project/*
+!Transmitter/Project/Temple.uvprojx
+
+# IDE & editor settings
 .vscode/
+.idea/
+.vs/
+
+# Build & test temporaries
+*.log
+*.bak
+*.tmp
+*.TMP
+*.exe
+*.o
+*.d
+*.uvguix.*
+~$*

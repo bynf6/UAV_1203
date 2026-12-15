@@ -55,11 +55,23 @@ uint8_t uI2C_ByteWrite(uint8_t uBuf, uint8_t uS_Addr, uint8_t uI_Addr)
 {
 	vI2C_Start();
 	vI2C_SendByte(uS_Addr);
-	uI2C_WaitAck();
+	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
+		return 0;
+	}
 	vI2C_SendByte(uI_Addr);
-	uI2C_WaitAck();
+	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
+		return 0;
+	}
 	vI2C_SendByte(uBuf);
-	uI2C_WaitAck();
+	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
+		return 0;
+	}
 	vI2C_Stop();
 
 	return 1;
@@ -76,27 +88,40 @@ uint8_t uI2C_ByteWrite(uint8_t uBuf, uint8_t uS_Addr, uint8_t uI_Addr)
 *************************************************************************/
 uint8_t uI2C_BufferRead(uint8_t *uBuf, uint8_t uS_Addr, uint8_t uI_Addr, uint16_t uNum)
 {
-	unsigned char i;
+	uint16_t i;
+
+	if (uBuf == 0 || uNum == 0)
+		return 0;
+
 	/* 起始信号	*/
 	vI2C_Start();
 	/* 主机写数据到从地址	*/
 	vI2C_SendByte(uS_Addr | I2C_WR);
 	/* 等待应答信号	*/
 	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
 		return 0;
+	}
 	/* 发从地址来写	*/
 	vI2C_SendByte(uI_Addr);
 	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
 		return 0;
+	}
 	/* 起始信号	*/
 	vI2C_Start();
 	/* 主机从从地址读数据	*/
 	vI2C_SendByte(uS_Addr | I2C_RD);
 	/* 等待应答信号	*/
 	if (uI2C_WaitAck())
+	{
+		vI2C_Stop();
 		return 0;
+	}
 	/* 读数据到uBuf	*/
-	for (i = 0; i < (uNum - 1); i++)
+	for (i = 0; i < uNum - 1U; i++)
 	{
 		*uBuf = uI2C_uReadByte(1);
 		uBuf++;
@@ -238,24 +263,31 @@ static uint8_t uI2C_uReadByte(u8 uAck)
  */
 static uint8_t uI2C_WaitAck(void)
 {
+	uint16_t uRetry;
 	uint8_t uRespond;
+
 	/* CPU释放SDA总线 */
 	I2C_SDA_1();
-	svI2C_Delay();
-	/* CPU驱动SCL = 1, 此时器件会返回ACK应答 */
-	I2C_SCL_1();
-	svI2C_Delay();
-	/* CPU读取SDA口线状态 */
-	if (I2C_SDA_READ())
+
+	for (uRetry = 0; uRetry < 1000U; uRetry++)
 	{
-		uRespond = 1;
+		svI2C_Delay();
+		I2C_SCL_1();
+		svI2C_Delay();
+
+		if (!I2C_SDA_READ())
+		{
+			I2C_SCL_0();
+			return 0;
+		}
+
+		I2C_SCL_0();
+		svI2C_Delay();
 	}
-	else
-	{
-		uRespond = 0;
-	}
+
+	I2C_SDA_1();
 	I2C_SCL_0();
-	svI2C_Delay();
+	uRespond = 1;
 	return uRespond;
 }
 

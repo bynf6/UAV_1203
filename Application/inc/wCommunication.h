@@ -83,6 +83,11 @@ typedef enum
     FUC_FOLLOWER3,
     FUC_GROUND,
 
+    // 广播权传递 校验功能字
+    Connect_Build1,
+    Connect_Build2,
+
+    // 以下未使用
     Send,
     Send_Info,
     CHANGE,

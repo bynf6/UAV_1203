@@ -171,7 +171,7 @@ void vMag_Calibration(void)
 				uint16_t ibuf[9];
 
 				xFlashReadHalfWord(ADDR_FLASH, (uint16_t *)&ibuf[0], 9);
-				for (int i = 0; i < 10; i++)
+				for (int i = 0; i < 9; i++)
 						PRINT_INFO("Err %d %d %d\n", i, ibuf[i], uTXBuf[i]);
 
 				vDelay_ms(1000);

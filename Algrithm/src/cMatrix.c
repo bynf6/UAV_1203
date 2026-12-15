@@ -92,8 +92,9 @@ Mat *MatCreate(Mat *mat, int row, int col)
             printf("mat create fail!\n");
             vShow_HeapSize();
             for (j = 0; j < i; j++)
-                free(mat->element[j]);
-            free(mat->element);
+                vPortFree(mat->element[j]);
+            vPortFree(mat->element);
+            mat->element = NULL;
             return NULL;
         }
     }
@@ -113,9 +114,15 @@ void MatDelete(Mat *mat)
 {
     int i;
 
+    if (mat == NULL || mat->element == NULL)
+        return;
+
     for (i = 0; i < mat->row; i++)
         vPortFree(mat->element[i]);
     vPortFree(mat->element);
+    mat->element = NULL;
+    mat->row = 0;
+    mat->col = 0;
 }
 
 /**
@@ -432,7 +439,7 @@ float MatDet(Mat *mat)
     }
 #endif
 
-    list = (int *)malloc(sizeof(int) * mat->col);
+    list = (int *)pvPortMalloc(sizeof(int) * mat->col);
     if (list == NULL)
     {
         printf("malloc list fail\n");
@@ -442,7 +449,7 @@ float MatDet(Mat *mat)
         list[i] = i;
 
     perm(list, 0, mat->row - 1, &plarity, mat, &det);
-    free(list);
+    vPortFree(list);
 
     return det;
 }
@@ -471,7 +478,8 @@ Mat *MatAdj(Mat *src, Mat *dst)
     }
 #endif
 
-    MatCreate(&smat, src->row - 1, src->col - 1);
+    if (MatCreate(&smat, src->row - 1, src->col - 1) == NULL)
+        return NULL;
 
     for (row = 0; row < src->row; row++)
     {
@@ -526,13 +534,19 @@ Mat *MatInv(Mat *src, Mat *dst)
         return NULL;
     }
 #endif
-    MatCreate(&adj_mat, src->row, src->col);
-    MatAdj(src, &adj_mat);
     det = MatDet(src);
 
     if (equal(det, 0.0f))
     {
         printf("err, determinate is 0 for MatInv\n");
+        return NULL;
+    }
+
+    if (MatCreate(&adj_mat, src->row, src->col) == NULL)
+        return NULL;
+    if (MatAdj(src, &adj_mat) == NULL)
+    {
+        MatDelete(&adj_mat);
         return NULL;
     }
 

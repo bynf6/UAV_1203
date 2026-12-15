@@ -53,7 +53,7 @@ void vUWB_Init(void)
  */
 int xUWB_Status(void)
 {
-	return (xSemaphoreTake(hUWB_Rx_Ready, 0) == pdTRUE);
+	return (xSemaphoreTake(hUWB_Rx_Ready, portMAX_DELAY) == pdTRUE);
 }
 
 /**
@@ -145,8 +145,8 @@ static void svDMA_DataPack_IRQ(void)
 {
 	BaseType_t pxHigherPriorityTaskWoken;
 	// uint16_t t;
-	svDMA_CMD(DISABLE);			  // 关闭DMA传输
-	DMA_ClearFlag(DMA1_FLAG_TC6); // 清除标志位
+	svDMA_CMD(DISABLE);                  // 关闭DMA传输
+	DMA_ClearFlag(DMA1_FLAG_TC6);       // 清除标志位
 
 	{
 		// t = DMA_GetCurrDataCounter(UWB_USART_RX_DMA_CHANNEL); // 获取剩余的数据数量

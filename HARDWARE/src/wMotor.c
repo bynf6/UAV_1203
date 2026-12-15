@@ -121,10 +121,49 @@ void vMotor_Init(void)
  */
 void vSet_PWM(u16 uPwm[])
 {
+#if RC_INTEGRATION_BENCH
+    (void)uPwm;
+    Set_Motor1_PWM(0);
+    Set_Motor2_PWM(0);
+    Set_Motor3_PWM(0);
+    Set_Motor4_PWM(0);
+#else
     // 电机1-4
     Set_Motor1_PWM(*uPwm);
     Set_Motor2_PWM(*(uPwm + 1));
     Set_Motor3_PWM(*(uPwm + 2));
     Set_Motor4_PWM(*(uPwm + 3));
+#endif
 }
 
+void vMotor_Bench_Set(u8 motor_index, u16 pwm)
+{
+#if RC_INTEGRATION_BENCH && MOTOR_SINGLE_BENCH
+    /* This dedicated bench entry point can energize only the selected channel. */
+    if (motor_index != MOTOR_SINGLE_BENCH_INDEX || pwm > MOTOR_SINGLE_BENCH_PWM)
+        pwm = 0U;
+    Set_Motor1_PWM(motor_index == 0U ? pwm : 0U);
+    Set_Motor2_PWM(motor_index == 1U ? pwm : 0U);
+    Set_Motor3_PWM(motor_index == 2U ? pwm : 0U);
+    Set_Motor4_PWM(motor_index == 3U ? pwm : 0U);
+#else
+    (void)motor_index;
+    (void)pwm;
+#endif
+}
+
+// Temporary four-motor propeller-free bench output
+void vMotor_Four_Bench_Set(u16 pwm)
+{
+#if RC_INTEGRATION_BENCH && FOUR_MOTOR_BENCH
+    if (pwm > FOUR_MOTOR_BENCH_MAX)
+        pwm = FOUR_MOTOR_BENCH_MAX;
+
+    Set_Motor1_PWM(pwm);
+    Set_Motor2_PWM(pwm);
+    Set_Motor3_PWM(pwm);
+    Set_Motor4_PWM(pwm);
+#else
+    (void)pwm;
+#endif
+}
